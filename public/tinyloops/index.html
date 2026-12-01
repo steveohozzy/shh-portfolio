@@ -21,15 +21,20 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
+      position: fixed;
+      inset: 0;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: #0f172a;
-      touch-action: manipulation;
+      touch-action: none;
     }
 
     #game-container {
@@ -38,6 +43,7 @@
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
+      touch-action: none;
       background: linear-gradient(180deg, #1d4ed8 0%, #38bdf8 46%, #fde68a 100%);
       transition: background 1.2s ease;
     }
@@ -367,10 +373,15 @@
       z-index: 30;
       opacity: 1;
       transition: opacity 0.25s ease;
+      touch-action: auto;
     }
 
     #garage-overlay {
       z-index: 50;
+    }
+
+    #stages-overlay {
+      z-index: 55;
     }
 
     .overlay.hidden {
@@ -390,6 +401,8 @@
       transition: transform 0.25s ease;
       max-height: 92vh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
 
     .overlay.hidden .card {
@@ -493,6 +506,12 @@
       gap: 10px;
     }
 
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
     .primary-btn {
       width: 100%;
       border: none;
@@ -527,8 +546,8 @@
       width: 100%;
       border: 2px solid #e2e8f0;
       border-radius: 999px;
-      padding: 12px 20px;
-      font-size: 0.92rem;
+      padding: 12px 14px;
+      font-size: 0.88rem;
       font-weight: 900;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -538,7 +557,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       transition: background 0.15s ease, transform 0.15s ease;
     }
 
@@ -562,6 +581,84 @@
 
     .secondary-btn:hover {
       background: #e2e8f0;
+    }
+
+    /* Stage Selector Grid */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .stage-tile {
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .stage-tile:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+    }
+
+    .stage-tile.cleared {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+
+    .stage-tile.current {
+      border-color: #ec4899;
+      background: #fdf2f8;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.18);
+    }
+
+    .stage-tile-num {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+
+    .stage-tile-name {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      line-height: 1.15;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-tile-badge {
+      font-size: 0.58rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-top: 2px;
+      text-transform: uppercase;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .stage-tile.cleared .stage-tile-badge {
+      background: #bbf7d0;
+      color: #166534;
+    }
+
+    .stage-tile.current .stage-tile-badge {
+      background: #ec4899;
+      color: #ffffff;
     }
 
     .garage-section-title {
@@ -637,7 +734,6 @@
     }
 
     @media (max-width: 540px) {
-      /* Keep the mobile HUD in two clear rows so the controls never get pushed off-screen. */
       #hud {
         box-sizing: border-box;
         width: 100%;
@@ -657,8 +753,6 @@
         gap: 6px;
         overflow: hidden;
       }
-      /* Keep the score and coin count, but compress the secondary combo stat
-         so the garage and sound buttons always have their own space. */
       .hud-pill > div[style*="width: 1px"] {
         display: none;
       }
@@ -687,7 +781,7 @@
       #hud > .hud-group:last-child {
         grid-area: controls;
         justify-self: end;
-        gap: 6px;
+        gap: 5px;
       }
       .hud-pill {
         min-width: 0;
@@ -713,13 +807,13 @@
         flex-shrink: 0;
       }
       .icon-btn {
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
         flex-shrink: 0;
       }
       .icon-btn svg {
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
       }
       .level-badge {
         width: 100%;
@@ -769,9 +863,6 @@
       #hud > .hud-group:last-child {
         gap: 4px;
       }
-      .hud-pill {
-        gap: 5px;
-      }
       .hud-value {
         font-size: 0.82rem;
       }
@@ -783,12 +874,9 @@
         padding: 4px 6px;
         font-size: 0.74rem;
       }
-      #hud > .hud-group:last-child {
-        gap: 5px;
-      }
       .icon-btn {
-        width: 36px;
-        height: 36px;
+        width: 32px;
+        height: 32px;
       }
     }
   </style>
@@ -893,6 +981,15 @@
       </div>
 
       <div class="hud-group">
+        <button class="icon-btn" id="open-stages-hud-btn" title="Select Stage" aria-label="Select Stage">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+
         <button class="icon-btn" id="open-garage-hud-btn" title="Character & Trail Garage" aria-label="Garage">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
@@ -950,11 +1047,21 @@
         </div>
         <div class="btn-stack">
           <button class="primary-btn" id="start-btn">TAP TO RIDE</button>
+          <div class="btn-row">
+            <button class="garage-btn" id="start-stages-btn">SELECT STAGE</button>
+            <button class="garage-btn" id="start-garage-btn">GARAGE</button>
+          </div>
           <button class="secondary-btn" id="install-app-btn" type="button">INSTALL GAME</button>
-          <button class="garage-btn" id="start-garage-btn">
-            <span>POD &amp; TRAIL GARAGE</span>
-          </button>
         </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="stages-overlay">
+      <div class="card">
+        <div class="game-logo" style="font-size: 1.9rem;">STAGE SELECT</div>
+        <p class="subtitle" id="stages-subtitle" style="margin-bottom: 12px;">Jump back into any unlocked stage!</p>
+        <div class="stage-grid" id="stage-select-grid"></div>
+        <button class="primary-btn" id="close-stages-btn" style="margin-top: 8px;">CLOSE</button>
       </div>
     </div>
 
@@ -1023,7 +1130,10 @@
         </div>
         <div class="btn-stack">
           <button class="primary-btn" id="next-level-btn">NEXT STAGE</button>
-          <button class="garage-btn" id="clear-garage-btn">POD &amp; TRAIL GARAGE</button>
+          <div class="btn-row">
+            <button class="garage-btn" id="clear-stages-btn">SELECT STAGE</button>
+            <button class="garage-btn" id="clear-garage-btn">GARAGE</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1049,7 +1159,7 @@
         <div class="btn-stack">
           <button class="primary-btn checkpoint-btn" id="respawn-cp-btn">CONTINUE FROM CHECKPOINT</button>
           <button class="primary-btn" id="retry-btn">RESTART STAGE</button>
-          <button class="secondary-btn" id="restart-lvl1-btn">Back to Stage 1</button>
+          <button class="secondary-btn" id="open-stages-over-btn">Select Stage</button>
         </div>
       </div>
     </div>
@@ -1059,14 +1169,6 @@
     /**
      * TINY LOOPS 3D — Pseudo-3D Winding Spline Rollercoaster & Stunt Engine
      * Pure HTML, CSS, SVG & Vanilla JS (zero <canvas>).
-     *
-     * HILL TAKE-OFF FIX (this revision):
-     *  - Crest launches now follow the track tangent and gain an upward "pop" that
-     *    scales with speed: faster = higher/longer jump, slow = stay on the rails.
-     *  - Launch carries a soft aim-assist that steers the rider's heading along the
-     *    curving hill so a turning track no longer slides out from under the flight path.
-     *  - Landing detection has a longer catch window for crest launches and a minimum
-     *    airtime so you can't re-land instantly or tunnel through the rails.
      */
 
     (() => {
@@ -1276,7 +1378,6 @@
           this.spinGain.gain.setTargetAtTime(enabled && airborne && flipping ? 0.018 * this.sfxVolume : 0.0001, now, 0.06);
           if (enabled && flipping) this.spinOsc.frequency.setTargetAtTime(150 + speed * 300, now, 0.08);
 
-          // Rhythmic wheel-on-rail clacks: faster track rhythm as the coaster accelerates.
           if (enabled && !airborne && speed > 0.18) {
             const time = performance.now();
             if (time >= this.nextTrackClackAt) {
@@ -1290,8 +1391,12 @@
 
         toggleMute() {
           this.muted = !this.muted;
-          if (this.muted) this.updateThruster(false, 0);
-          else this.init();
+          if (this.muted) {
+            this.updateThruster(false, 0);
+            this.updateRideAudio(false, 0, false, false);
+          } else {
+            this.init();
+          }
           this.applyMusicLevel();
           return this.muted;
         }
@@ -1334,7 +1439,6 @@
           setTimeout(() => this.playTone(168 + speedRatio * 30, 'triangle', 0.045, 0.045 * strength), 24);
         }
         playCartAdded(count = 1) {
-          // A chunky steel coupling latch, followed by a bright reward chime.
           for (let i = 0; i < Math.min(4, count); i++) {
             const delay = i * 105;
             setTimeout(() => {
@@ -1486,7 +1590,6 @@
         });
       }
 
-      // Backfill milestone cosmetics for existing saves that have already reached these levels.
       unlockMilestoneRewards();
       persistSave();
 
@@ -1519,6 +1622,7 @@
       const controlHint = document.getElementById('control-hint');
 
       const startOverlay = document.getElementById('start-overlay');
+      const stagesOverlay = document.getElementById('stages-overlay');
       const garageOverlay = document.getElementById('garage-overlay');
       const levelOverlay = document.getElementById('level-overlay');
       const gameoverOverlay = document.getElementById('gameover-overlay');
@@ -1588,17 +1692,13 @@
             addHatPart('ellipse', { cx: 0, cy: -30, rx: 15, ry: 3, fill: '#92400e', stroke: '#fff', 'stroke-width': '1' });
             addHatPart('path', { d: 'M-8 -31 Q-8 -45 0 -44 Q8 -45 8 -31 Z', fill: hat.color, stroke: '#fff', 'stroke-width': '1.5' });
           } else if (hat.type === 'top') {
-            // Match the shop's classic top-hat icon: tall crown, contrasting ribbon and broad brim.
             addHatPart('rect', { x: -8, y: -45, width: 16, height: 15, rx: 2, fill: hat.color, stroke: '#fff', 'stroke-width': '1.5' });
             addHatPart('rect', { x: -8, y: -38, width: 16, height: 3, rx: 0.8, fill: '#94a3b8', stroke: '#334155', 'stroke-width': '0.6' });
             addHatPart('rect', { x: -12, y: -31, width: 24, height: 3, rx: 1.5, fill: '#0f172a', stroke: '#fff', 'stroke-width': '1' });
           } else if (hat.type === 'phones') {
-            // Side-on headset: the band turns around the pod, with one ear cup visible
-            // on its side rather than two cups sitting across the face/front and back.
             addHatPart('path', { d: 'M-18 -12 V-25 C-18 -43 2 -48 13 -37', fill: 'none', stroke: '#1e1b4b', 'stroke-width': '7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
             addHatPart('path', { d: 'M-18 -13 V-25 C-18 -40 2 -44 12 -35', fill: 'none', stroke: hat.color, 'stroke-width': '4.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
             addHatPart('path', { d: 'M1 -43 Q7 -42 11 -37', fill: 'none', stroke: '#ffffff', 'stroke-width': '1.2', 'stroke-linecap': 'round', opacity: '0.85' });
-            // The near-side ear cup sits on the pod's outer side; the far cup is hidden behind it.
             addHatPart('rect', { x: -22, y: -20, width: 9, height: 16, rx: 3.8, fill: '#1e1b4b', stroke: '#ffffff', 'stroke-width': '1' });
             addHatPart('rect', { x: -20.5, y: -18.5, width: 6, height: 13, rx: 2.5, fill: hat.color });
             addHatPart('rect', { x: -19.5, y: -16.5, width: 3, height: 9, rx: 1.5, fill: '#ffffff', opacity: '0.85' });
@@ -1923,6 +2023,11 @@
         'ULTIMATE LOOPFEST'
       ];
 
+      function getStageDisplayName(stageNum) {
+        const nameCycle = Math.floor((stageNum - 1) / LEVEL_NAMES.length);
+        return LEVEL_NAMES[(stageNum - 1) % LEVEL_NAMES.length] + (nameCycle > 0 ? ` ${nameCycle + 1}` : '');
+      }
+
       function makeRng(seed) {
         let a = seed >>> 0;
         return () => {
@@ -1933,15 +2038,6 @@
         };
       }
 
-      /**
-       * Endless procedural stages. Every stage number gets its own seeded layout that is
-       * longer, harder and more varied than the last:
-       *  - more sections (7 at stage 1, up to 64 by stage ~32)
-       *  - gap jumps get wider, drops get bigger, hills get taller
-       *  - spikes after hill crests (fast = fly over, slow = roll into them)
-       *  - hairpin turns with a speed limit (hold the whole way and you crash)
-       *  - slow zones that bleed your speed right before a jump
-       */
       function generateLongStage(stageNum) {
         const b = new TrackBuilder3D();
         const rng = makeRng(stageNum * 7919 + 104729);
@@ -2002,7 +2098,6 @@
            .addSegment(rand(300, 360), rand(60, 120), rand(-0.45, 0.45));
         };
 
-        // Sharp turn with a speed limit: carry too much speed and you fly off.
         const hairpin = () => {
           const dir = side();
           runway(rand(280, 340));
@@ -2046,7 +2141,6 @@
           return pool[0];
         };
 
-        // Opening: a flat start, then the first hill crest so you can learn take-offs.
         b.addSegment(360 + Math.min(120, stageNum * 6), 0, rand(-0.2, 0.2))
          .addCoinLine(5)
          .addSegment(rand(230, 270), -rand(105, 125), 0.3)
@@ -2060,7 +2154,6 @@
           if (i % 4 === 3) b.addSegment(120, 0, 0).addPad('checkpoint');
         }
 
-        // Finale: giant loop, then a victory jump.
         b.addSegment(340, 180, -0.48)
          .addSegment(230, 50, -0.15)
          .addLoop3D(165 + Math.min(20, stageNum * 2), 105, 0.65)
@@ -2285,7 +2378,7 @@
       /* 9. Core Game State */
       const state = {
         mode: 'START',
-        prevModeBeforeGarage: 'START',
+        prevModeBeforeOverlay: 'START',
         level: 1,
         score: 0,
         stageCoins: 0,
@@ -2323,7 +2416,6 @@
         landVisualOffsetX: 0,
         landVisualOffsetY: 0,
 
-        // Hill take-off aim assist: keeps flight path over the curving hill
         assistActive: false,
         assistS: 0,
         airSpeed: 0,
@@ -2359,19 +2451,18 @@
         flipAngularSpeed: 10,
         perfectAngleRad: (26 * Math.PI) / 180,
         greatAngleRad: (58 * Math.PI) / 180,
-        sketchyAngleRad: (72 * Math.PI) / 180, // More forgiving on slightly crooked landings; still rejects near-sideways/upside-down impacts.
+        sketchyAngleRad: (72 * Math.PI) / 180,
 
-        // Hill crest launch tuning
-        crestMinSpeed: 540,      // below this you stay glued to the rails over the crest
-        crestPopBase: 480,       // speed at which the upward pop starts to grow
-        crestPopGain: 1.3,       // extra upward velocity per unit of speed above base
+        crestMinSpeed: 540,
+        crestPopBase: 480,
+        crestPopGain: 1.3,
         crestPopMin: 60,
         crestPopMax: 340,
-        crestGrace: 0.14,        // min airtime before landing checks (prevents instant re-land)
-        assistLookahead: 150,    // how far ahead on the hill the flight path aims
-        assistTurnRate: 6.5,     // how quickly heading follows the hill
+        crestGrace: 0.14,
+        assistLookahead: 150,
+        assistTurnRate: 6.5,
         hairpinLimit: 560,
-        crestCatchDepth: 260     // how far below a rail a crest-launch rider is still caught
+        crestCatchDepth: 260
       };
 
       /* 10. Stage Lifecycle & Physics */
@@ -2463,8 +2554,7 @@
         state.camZ = state.z;
         state.camYaw = state.yaw;
 
-        const nameCycle = Math.floor((stageNum - 1) / LEVEL_NAMES.length);
-        const name = LEVEL_NAMES[(stageNum - 1) % LEVEL_NAMES.length] + (nameCycle > 0 ? ` ${nameCycle + 1}` : '');
+        const name = getStageDisplayName(stageNum);
         hudLevelTitle.textContent = `STAGE ${stageNum} — ${name}`;
         buildCheckpointDots();
 
@@ -2632,17 +2722,9 @@
         }, 500);
       }
 
-      /**
-       * Steer the airborne rider's horizontal heading along the hill it just left,
-       * so a curving hill doesn't slide out from under a straight-line flight path.
-       * Speed magnitude is preserved; only direction is nudged.
-       */
       function stepCrestHorizontal(dt) {
-        // Horizontal flight always follows a path (gap line, then the landing ribbon),
-        // so extra airtime from flips can never carry you off the side of a curving track.
         state.airSpeed *= Math.pow(0.996, dt * 60);
 
-        // Phase 1: crossing a gap on a straight line to the next ribbon's start.
         if (state.gapLen > 0) {
           state.gapU += state.airSpeed * dt;
           if (state.gapU < state.gapLen) {
@@ -2654,7 +2736,6 @@
           state.assistS = state.gapU - state.gapLen;
           state.gapLen = 0;
           const entry = sampleRibbonAtS(state.track.ribbons[state.ribbonIndex], state.assistS);
-          // Arrived at the far side well below the rails: that's a genuine miss, so fall.
           if (state.y > entry.y + 40) {
             state.vx = Math.cos(state.gapHeading) * state.airSpeed;
             state.vz = Math.sin(state.gapHeading) * state.airSpeed;
@@ -2663,13 +2744,11 @@
           }
         }
 
-        // Phase 2: following the ribbon's path; only height is ballistic.
         const ribbon = state.track.ribbons[state.ribbonIndex];
         const cur = sampleRibbonAtS(ribbon, state.assistS);
         state.assistS += (state.airSpeed * dt) / Math.max(0.6, Math.cos(cur.pitch));
 
         if (state.assistS >= ribbon.totalLength) {
-          // Ran out of this ribbon mid-flight: chain into a gap flight to the next one.
           const endPt = ribbon.points[ribbon.points.length - 1];
           const next = state.track.ribbons[state.ribbonIndex + 1];
           const ls = next && next.points[0];
@@ -2701,12 +2780,11 @@
       }
 
       function checkCrestLanding(cam) {
-        if (state.gapLen > 0) return; // still over the gap: nothing to land on yet
+        if (state.gapLen > 0) return;
         const ribbon = state.track.ribbons[state.ribbonIndex];
         const p = sampleRibbonAtS(ribbon, state.assistS);
         if (state.y < p.y - 6) state.crestWasAbove = true;
 
-        // Land when we come back down to the rail surface (never from behind or sideways).
         const touchedDown = state.vy > 0 && state.y >= p.y - 2;
         if ((state.crestWasAbove && touchedDown) || (!state.crestWasAbove && state.airTime > 0.25 && touchedDown)) {
           state.vx = Math.cos(p.yaw) * state.airSpeed;
@@ -2718,7 +2796,6 @@
       }
 
       function updateHairpinWarning() {
-        // Warn every rider well before the bend, not only once they're already too fast.
         let warn = false;
         if (state.onTrack && state.mode === 'PLAYING') {
           const hz = state.track.hazards;
@@ -2877,7 +2954,6 @@
               state.ribbonIndex++;
             }
             if (landingStart) {
-              // Gap jump: cross the gap on a straight line, then follow the landing ribbon's path.
               state.assistActive = true;
               state.gapX0 = endPt.x;
               state.gapZ0 = endPt.z;
@@ -2895,7 +2971,6 @@
             if (!curSample.isLoop && curSample.pitch < -0.14) {
               state.crestLaunchArmed = true;
             }
-            // Hill crest: track stops climbing (pitch <0 -> >=0). Fast enough = take off.
             const crestLaunch = state.speed >= PHYSICS.crestMinSpeed && state.crestLaunchArmed &&
               !curSample.isLoop && !nextSample.isLoop &&
               curSample.pitch < 0 && nextSample.pitch >= 0;
@@ -2909,14 +2984,13 @@
 
             if (crestLaunch) {
               const launchSpeed = state.speed;
-              // Leave along the track tangent (heading), with an upward pop that grows with speed.
               const pop = Math.min(
                 PHYSICS.crestPopMax,
                 Math.max(PHYSICS.crestPopMin, (launchSpeed - PHYSICS.crestPopBase) * PHYSICS.crestPopGain)
               );
               state.vx = Math.cos(state.yaw) * launchSpeed;
               state.vz = Math.sin(state.yaw) * launchSpeed;
-              state.vy = -pop; // +Y is down, so negative = up
+              state.vy = -pop;
               state.onTrack = false;
               state.crestLaunchArmed = false;
               state.assistActive = true;
@@ -2977,7 +3051,6 @@
             }
           });
         } else {
-          // Airborne ballistic trajectory & mid-air backflip control
           const prevAirX = state.x;
           const prevAirY = state.y;
           const prevAirZ = state.z;
@@ -2986,7 +3059,6 @@
           state.vy += PHYSICS.gravity * dt;
           let groundSpeed;
           if (state.assistActive) {
-            // Hill jump: stay over the rails sideways, free-fall in height.
             groundSpeed = stepCrestHorizontal(dt);
           } else {
             const airDrag = Math.pow(0.994, dt * 60);
@@ -3018,7 +3090,6 @@
                 spawnCallout(rProj.sx, rProj.sy - 16, `${completed}x BACKFLIP!`, 'callout-gold');
               }
             }
-          } else {
           }
 
           if (state.airFlipsCompleted > 0 || state.airRotationAccum > 0.25) {
@@ -3142,8 +3213,6 @@
               flightStart.x + (flightEnd.x - flightStart.x) * sweep.flightT - sweep.point.x,
               flightStart.z + (flightEnd.z - flightStart.z) * sweep.flightT - sweep.point.z
             );
-            // +Y is down. Match the rider's horizontal sweep against the rail first,
-            // then allow a forgiving vertical landing window for fast flips.
             if (verticalDistance < -24 || verticalDistance > 78 || horizontalDistance > 96) continue;
 
             const score = sweep.distance;
@@ -3172,13 +3241,8 @@
         saveData.cleanLandings = (saveData.cleanLandings || 0) + 1;
         persistSave();
 
-        // Reward a flip once the rider has completed at least 75% of the
-        // rotation and successfully lands back within the normal landing angle.
-        // This avoids requiring the rider to finish the final few degrees while airborne.
         const radiansPerFlip = Math.PI * 2;
         const earnedFlipCount = Math.floor((state.airRotationAccum + 0.0001) / (radiansPerFlip * 0.75));
-        // airFlipsCompleted is updated during the trick for the HUD, so do not
-        // subtract it here: every qualifying flip must still be paid out on landing.
         const newlyEarnedFlips = earnedFlipCount;
         if (newlyEarnedFlips > 0) {
           state.airFlipsCompleted = Math.max(state.airFlipsCompleted, earnedFlipCount);
@@ -3229,7 +3293,6 @@
             yaw: state.yaw,
             pitch: state.pitch
           });
-          // Keep enough track history for every cart added by a completed flip.
           if (state.poseHistory.length > 2000) {
             state.poseHistory.shift();
           }
@@ -3257,8 +3320,6 @@
           }
           acc += d;
         }
-        // Do not pin a new cart to the oldest available point. Wait until its
-        // full trailing distance exists, otherwise it visibly snaps backwards.
         return null;
       }
 
@@ -3407,7 +3468,7 @@
           if (typeof hz.x !== 'number') return;
           const dist = Math.hypot(hz.x - state.x, hz.y - state.y, hz.z - state.z);
           if (dist > 1500) return;
-          const pr = project3D(hz.x, hz.y, hz.z, cam);
+          let pr = project3D(hz.x, hz.y, hz.z, cam);
           if (!pr) return;
 
           drawList.push({
@@ -3425,7 +3486,6 @@
                   }));
                 }
               } else {
-                // Warning sign stands beside the track (not on the rails), well before the turn.
                 const signBack = Math.max(0, 1);
                 const sx0 = hz.x - Math.sin(hz.yaw) * 85 - Math.cos(hz.yaw) * 420 * signBack;
                 const sz0 = hz.z + Math.cos(hz.yaw) * 85 - Math.sin(hz.yaw) * 420 * signBack;
@@ -3605,6 +3665,61 @@
         riderTrail.setAttribute('points', ptsStr);
       }
 
+      /* 11. Stage Selector UI */
+      function renderStageSelect() {
+        const grid = document.getElementById('stage-select-grid');
+        const sub = document.getElementById('stages-subtitle');
+        const maxUnlocked = Math.max(1, saveData.maxLevel || 1);
+        sub.textContent = maxUnlocked > 1
+          ? `Stages 1–${maxUnlocked} unlocked. Tap any stage to ride!`
+          : 'Stage 1 unlocked — clear stages to unlock more!';
+        grid.innerHTML = '';
+
+        for (let lvl = 1; lvl <= maxUnlocked; lvl++) {
+          const isCleared = lvl < maxUnlocked;
+          const isCurrent = lvl === state.level;
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = `stage-tile ${isCleared ? 'cleared' : ''} ${isCurrent ? 'current' : ''}`;
+          tile.innerHTML = `
+            <div class="stage-tile-num">STAGE ${lvl}</div>
+            <div class="stage-tile-name">${getStageDisplayName(lvl)}</div>
+            <div class="stage-tile-badge">${isCurrent ? 'CURRENT' : isCleared ? 'CLEARED' : 'UNLOCKED'}</div>
+          `;
+          tile.addEventListener('click', () => {
+            sound.init();
+            sound.playCleanLand();
+            clearFX();
+            stagesOverlay.classList.add('hidden');
+            startOverlay.classList.add('hidden');
+            gameoverOverlay.classList.add('hidden');
+            levelOverlay.classList.add('hidden');
+            garageOverlay.classList.add('hidden');
+            loadStage(lvl, false);
+            state.mode = 'PLAYING';
+          });
+          grid.appendChild(tile);
+        }
+      }
+
+      function openStageSelect() {
+        sound.init();
+        if (state.mode !== 'STAGES' && state.mode !== 'GARAGE') {
+          state.prevModeBeforeOverlay = state.mode;
+        }
+        state.mode = 'STAGES';
+        state.isHolding = false;
+        sound.updateThruster(false, 0);
+        renderStageSelect();
+        stagesOverlay.classList.remove('hidden');
+      }
+
+      function closeStageSelect() {
+        stagesOverlay.classList.add('hidden');
+        state.mode = state.prevModeBeforeOverlay || 'START';
+        updateHUD();
+      }
+
       /* 12. Garage UI, Input & Loop */
       function renderGarage() {
         document.getElementById('garage-coins').textContent = saveData.coins.toLocaleString();
@@ -3733,7 +3848,9 @@
 
       function openGarage() {
         sound.init();
-        state.prevModeBeforeGarage = state.mode;
+        if (state.mode !== 'GARAGE' && state.mode !== 'STAGES') {
+          state.prevModeBeforeOverlay = state.mode;
+        }
         state.mode = 'GARAGE';
         state.isHolding = false;
         sound.updateThruster(false, 0);
@@ -3743,7 +3860,7 @@
 
       function closeGarage() {
         garageOverlay.classList.add('hidden');
-        state.mode = state.prevModeBeforeGarage || 'START';
+        state.mode = state.prevModeBeforeOverlay || 'START';
         updateHUD();
       }
 
@@ -3772,6 +3889,7 @@
         startOverlay.classList.add('hidden');
         gameoverOverlay.classList.add('hidden');
         levelOverlay.classList.add('hidden');
+        stagesOverlay.classList.add('hidden');
         loadStage(saveData.maxLevel || 1, false);
         state.mode = 'PLAYING';
       }
@@ -3784,14 +3902,6 @@
         state.mode = 'PLAYING';
       }
 
-      function goToStage1() {
-        sound.init();
-        clearFX();
-        gameoverOverlay.classList.add('hidden');
-        loadStage(1, false);
-        state.mode = 'PLAYING';
-      }
-
       function advanceNextStage() {
         sound.init();
         clearFX();
@@ -3800,10 +3910,28 @@
         state.mode = 'PLAYING';
       }
 
-      container.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button') || e.target.closest('.overlay:not(.hidden)')) return;
-        setHoldState(true);
+      /* iOS Safari zoom / selection / callout prevention during gameplay */
+      ['touchstart', 'touchmove', 'touchend'].forEach((evtName) => {
+        container.addEventListener(evtName, (e) => {
+          if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.overlay:not(.hidden)')) return;
+          e.preventDefault();
+        }, { passive: false });
       });
+
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evtName) => {
+        document.addEventListener(evtName, (e) => {
+          e.preventDefault();
+        }, { passive: false });
+      });
+
+      container.addEventListener('selectstart', (e) => e.preventDefault());
+      container.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      container.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.overlay:not(.hidden)')) return;
+        if (e.cancelable) e.preventDefault();
+        setHoldState(true);
+      }, { passive: false });
 
       window.addEventListener('pointerup', () => setHoldState(false));
       window.addEventListener('pointercancel', () => setHoldState(false));
@@ -3859,8 +3987,6 @@
         installAppBtn.style.display = 'none';
       }
 
-      // Register from an absolute URL. The game is also visited without a trailing
-      // slash (/tinyloops), where a relative ./sw.js incorrectly resolves to /sw.js.
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/tinyloops/sw.js', { scope: '/tinyloops/' }).catch((error) => {
@@ -3872,8 +3998,13 @@
       document.getElementById('start-btn').addEventListener('click', startGameFromMenu);
       document.getElementById('retry-btn').addEventListener('click', retryCurrentStage);
       document.getElementById('respawn-cp-btn').addEventListener('click', respawnAtCheckpoint);
-      document.getElementById('restart-lvl1-btn').addEventListener('click', goToStage1);
       document.getElementById('next-level-btn').addEventListener('click', advanceNextStage);
+
+      document.getElementById('open-stages-hud-btn').addEventListener('click', openStageSelect);
+      document.getElementById('start-stages-btn').addEventListener('click', openStageSelect);
+      document.getElementById('clear-stages-btn').addEventListener('click', openStageSelect);
+      document.getElementById('open-stages-over-btn').addEventListener('click', openStageSelect);
+      document.getElementById('close-stages-btn').addEventListener('click', closeStageSelect);
 
       document.getElementById('open-garage-hud-btn').addEventListener('click', openGarage);
       document.getElementById('start-garage-btn').addEventListener('click', openGarage);
