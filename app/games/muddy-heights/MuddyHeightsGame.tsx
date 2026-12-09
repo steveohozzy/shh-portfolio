@@ -1,0 +1,328 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+
+type Upgrade = "size" | "bounce" | "splat";
+type Upgrades = Record<Upgrade, number>;
+const SHOP: { key: Upgrade; name: string; desc: string; cost: number }[] = [
+  { key: "size", name: "Burrito", desc: "Bigger poo", cost: 150 },
+  { key: "bounce", name: "Baked Beans", desc: "Bouncier poo", cost: 120 },
+  { key: "splat", name: "Hot Chili", desc: "Bigger splats", cost: 100 },
+];
+
+function loadSave() {
+  const empty = { money: 0, best: 0, upgrades: { size: 0, bounce: 0, splat: 0 } };
+  try {
+    const saved = JSON.parse(localStorage.getItem("muddy-heights") || "{}");
+    return {
+      money: Math.max(0, Number(saved.money) || 0),
+      best: Math.max(0, Number(saved.best) || 0),
+      upgrades: {
+        size: Math.max(0, Number(saved.upgrades?.size) || 0),
+        bounce: Math.max(0, Number(saved.upgrades?.bounce) || 0),
+        splat: Math.max(0, Number(saved.upgrades?.splat) || 0),
+      },
+    };
+  } catch { return empty; }
+}
+
+export default function MuddyHeightsGame() {
+  const mount = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<"menu" | "playing" | "over">("menu");
+  const [score, setScore] = useState(0);
+  const [messages, setMessages] = useState<string[]>([]);
+  const [power, setPower] = useState(0);
+  const [money, setMoney] = useState(0);
+  const [best, setBest] = useState(0);
+  const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0 });
+  const [run, setRun] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const saved = loadSave();
+    setMoney(saved.money); setBest(saved.best); setUpgrades(saved.upgrades); setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (loaded) {
+      try { localStorage.setItem("muddy-heights", JSON.stringify({ money, best, upgrades })); } catch { /* Storage unavailable. */ }
+    }
+  }, [money, best, upgrades, loaded]);
+
+  const start = useCallback(() => {
+    setScore(0); setMessages([]); setPower(0); setRun((v) => v + 1); setPhase("playing");
+  }, []);
+
+  const buy = (key: Upgrade, baseCost: number) => {
+    const cost = baseCost * (upgrades[key] + 1);
+    if (money < cost) return;
+    setMoney((v) => v - cost);
+    setUpgrades((v) => ({ ...v, [key]: v[key] + 1 }));
+  };
+
+  useEffect(() => {
+    if (phase === "over") {
+      setMoney((v) => v + score);
+      setBest((v) => Math.max(v, score));
+    }
+  }, [phase]); // Final score is fixed when phase changes.
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (phase !== "playing" && e.key === "Enter") start();
+      if (phase === "playing" && e.key.toLowerCase() === "r") start();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [phase, start]);
+
+  useEffect(() => {
+    if (phase !== "playing" || !mount.current) return;
+    const el = mount.current;
+    let disposed = false, raf = 0;
+    let endTimer: ReturnType<typeof setTimeout> | undefined;
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(el.clientWidth, el.clientHeight);
+    renderer.shadowMap.enabled = true;
+    el.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#9fd3f0");
+    scene.fog = new THREE.Fog("#9fd3f0", 80, 220);
+    const camera = new THREE.PerspectiveCamera(60, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 500);
+    scene.add(new THREE.HemisphereLight("#ffffff", "#667755", 1.4));
+    const sun = new THREE.DirectionalLight("#fff2d0", 2.2);
+    sun.position.set(40, 80, 30); sun.castShadow = true;
+    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80 });
+    sun.shadow.mapSize.set(2048, 2048); scene.add(sun);
+
+    const materials: THREE.Material[] = [], geometries: THREE.BufferGeometry[] = [];
+    const mat = (c: string) => { const m = new THREE.MeshStandardMaterial({ color: c, flatShading: true }); materials.push(m); return m; };
+    const box = (w: number, h: number, d: number, c: string, x: number, y: number, z: number, parent: THREE.Object3D = scene) => {
+      const geometry = new THREE.BoxGeometry(w, h, d); geometries.push(geometry);
+      const mesh = new THREE.Mesh(geometry, mat(c)); mesh.position.set(x, y, z);
+      mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+    };
+    const ROOF = 45;
+    box(400, 1, 400, "#5c9e4a", 0, -0.5, 0);
+    box(400, 0.2, 5, "#bdbdbd", 0, 0.1, 2.5);
+    box(400, 0.1, 14, "#3a3a40", 0, 0.05, 12);
+    box(400, 0.2, 5, "#bdbdbd", 0, 0.1, 21.5);
+    for (let x = -200; x < 200; x += 8) box(4, 0.12, 0.4, "#f5f5f5", x, 0.11, 12);
+    box(20, ROOF, 16, "#a0522d", 0, ROOF / 2, -8);
+    box(20.5, 1, 16.5, "#777", 0, ROOF + 0.5, -8);
+    for (let y = 4; y < ROOF - 2; y += 5) for (let x = -7; x <= 7; x += 4.5) box(2.5, 3, 0.2, "#cfe8ff", x, y, 0.05);
+    const buildingColours = ["#c97b63", "#8a9bb0", "#d8c59a", "#7f6a93", "#b45a5a", "#6f8f7a"];
+    for (let x = -200; x < 200; x += 18) {
+      if (Math.abs(x) < 14) continue;
+      const h = 15 + ((x * 7919) % 30 + 30) % 30;
+      box(16, h, 14, buildingColours[Math.abs(x) % 6], x, h / 2, -8);
+    }
+    for (let x = -200; x < 200; x += 18) {
+      const h = 12 + ((x * 31) % 25 + 25) % 25;
+      box(16, h, 14, buildingColours[Math.abs(x + 3) % 6], x, h / 2, 32);
+    }
+    const roofGuy = new THREE.Group(); scene.add(roofGuy);
+    box(1.2, 1.6, 0.8, "#2b6cb0", 0, ROOF + 2.6, -0.8, roofGuy);
+    box(0.8, 0.8, 0.8, "#f1c27d", 0, ROOF + 3.8, -0.8, roofGuy);
+
+    const size = 0.9 + upgrades.size * 0.35;
+    const poo = new THREE.Group(), pooMat = mat("#6b3e1f");
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.SphereGeometry(size * (1 - i * 0.28), 10, 8); geometries.push(g);
+      const s = new THREE.Mesh(g, pooMat); s.position.y = i * size * 0.6; s.scale.y = 0.7; s.castShadow = true; poo.add(s);
+    }
+    scene.add(poo);
+    const pos = new THREE.Vector3(0, ROOF + 1.5, 0.6), vel = new THREE.Vector3();
+    let launched = false, charge = 0, chargeDir = 1, charging = false;
+    let bouncesLeft = 3 + upgrades.bounce, landed = false, stillTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0;
+    const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
+    const addSplat = (x: number, z: number, r: number) => {
+      const g = new THREE.CircleGeometry(r, 12); geometries.push(g);
+      const m = new THREE.Mesh(g, splatMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.25, z); scene.add(m);
+      splats.push({ x, z, r });
+    };
+    const onSplat = (x: number, z: number) => splats.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < s.r * s.r);
+    const log: string[] = [];
+    const award = (n: number, reason: string) => {
+      currentScore += n; setScore(currentScore); log.unshift("+" + n + " " + reason); setMessages(log.slice(0, 6));
+    };
+    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number };
+    const peds: Ped[] = [], shirts = ["#e53e3e", "#38a169", "#d69e2e", "#805ad5", "#dd6b20", "#319795", "#ed64a6"];
+    for (let i = 0; i < 40; i++) {
+      const g = new THREE.Group();
+      box(0.9, 1.2, 0.5, shirts[i % 7], 0, 1.6, 0, g);
+      box(0.8, 1, 0.45, "#2d3748", 0, 0.5, 0, g);
+      box(0.6, 0.6, 0.6, "#f1c27d", 0, 2.5, 0, g);
+      const z = Math.random() < 0.5 ? 1 + Math.random() * 3 : 20 + Math.random() * 3;
+      g.position.set(-80 + Math.random() * 160, 0.2, z); scene.add(g);
+      const dir = Math.random() < 0.5 ? 1 : -1; g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0 });
+    }
+
+    type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number };
+    const cars: TrafficCar[] = [], carColours = ["#c53030", "#2b6cb0", "#f6e05e", "#f7fafc", "#2f855a", "#1a202c"];
+    for (let i = 0; i < 12; i++) {
+      const g = new THREE.Group(), c = carColours[i % 6];
+      box(4.4, 1.2, 2.2, c, 0, 1.1, 0, g); box(2.4, 1, 2, c, -0.2, 2.2, 0, g);
+      box(2.3, 0.8, 2.05, "#a0d8ef", -0.2, 2.2, 0, g);
+      [[1.4, 1.1], [-1.4, 1.1], [1.4, -1.1], [-1.4, -1.1]].forEach(([wx, wz]) => {
+        const geometry = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 10); geometries.push(geometry);
+        const wheel = new THREE.Mesh(geometry, mat("#111")); wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.5, wz); g.add(wheel);
+      });
+      const dir = i % 2 ? 1 : -1, z = dir > 0 ? 15.5 : 8.5;
+      g.position.set(-150 + i * 26 + Math.random() * 8, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+      cars.push({ g, dir, speed: 9 + Math.random() * 5, crashed: false, vx: 0, vz: 0, spin: 0 });
+    }
+
+    const keys: Record<string, boolean> = {};
+    const keyDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase(); if (k === " " || k.startsWith("arrow")) e.preventDefault();
+      if (k === " " && !keys[k]) {
+        if (!launched) charging = true;
+        else if (bouncesLeft > 0 && pos.y <= size + 0.5) { vel.y = 12 + upgrades.bounce * 2; bouncesLeft--; }
+      }
+      keys[k] = true;
+    };
+    const keyUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase(); keys[k] = false;
+      if (k === " " && charging && !launched) { charging = false; launched = true; vel.set(0, 4 + charge * 6, 3 + charge * 14); }
+    };
+    window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
+    const resize = () => {
+      if (disposed) return;
+      renderer.setSize(el.clientWidth, Math.max(el.clientHeight, 1));
+      camera.aspect = el.clientWidth / Math.max(el.clientHeight, 1); camera.updateProjectionMatrix();
+    };
+    const observer = new ResizeObserver(resize); observer.observe(el); window.addEventListener("resize", resize); resize();
+    let last = performance.now();
+    const camPos = new THREE.Vector3(0, ROOF + 8, -10);
+
+    const animate = () => {
+      if (disposed) return;
+      const now = performance.now(), dt = Math.min(0.033, (now - last) / 1000); last = now;
+      if (charging) {
+        charge += chargeDir * dt * 1.2;
+        if (charge > 1) { charge = 1; chargeDir = -1; }
+        if (charge < 0) { charge = 0; chargeDir = 1; }
+        if (now - lastPower > 60) { lastPower = now; setPower(charge); }
+      }
+      if (launched && !ended) {
+        const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+        const iz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+        const steer = pos.y <= size + 0.3 ? 14 : 9;
+        vel.x += -ix * steer * dt; vel.z += iz * steer * dt; vel.y -= 22 * dt; pos.addScaledVector(vel, dt);
+        if (pos.z < 0.6 && pos.y < ROOF) { pos.z = 0.6; vel.z = Math.abs(vel.z) * 0.5; }
+        if (pos.y < size) {
+          if (vel.y < -6) {
+            addSplat(pos.x, pos.z, 1.5 + upgrades.splat * 0.8 + Math.min(2, -vel.y / 15));
+            if (!landed) { landed = true; award(25, "SPLAT!"); }
+          }
+          pos.y = size; vel.y = -vel.y * (0.35 + upgrades.bounce * 0.12);
+          if (Math.abs(vel.y) < 1) vel.y = 0;
+          vel.x *= 1 - dt * 1.5; vel.z *= 1 - dt * 1.5;
+          if (now - lastSplat > 120 && vel.length() > 2) { lastSplat = now; addSplat(pos.x, pos.z, 0.6 + upgrades.splat * 0.3); }
+        }
+        poo.rotation.x += vel.z * dt * 0.5; poo.rotation.z -= vel.x * dt * 0.5;
+        if (landed && vel.length() < 0.6) stillTime += dt; else stillTime = 0;
+        if (stillTime > 4 || pos.y < -5) { ended = true; endTimer = setTimeout(() => { if (!disposed) setPhase("over"); }, 1200); }
+      }
+      poo.position.copy(pos);
+
+      peds.forEach((p) => {
+        if (p.down) { p.hitT += dt; p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 6) * p.dir; p.g.position.y = 0.4; return; }
+        const scared = launched && pos.distanceTo(p.g.position) < 12;
+        p.g.position.x += p.dir * p.speed * (scared ? 2.2 : 1) * dt;
+        if (Math.abs(p.g.position.x) > 120) p.g.position.x = -p.dir * 120;
+        const d = Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z);
+        if (launched && d < size + 0.8 && pos.y < 3.5) { p.down = true; p.hitT = 0; award(100, "Direct hit!"); }
+        else if (onSplat(p.g.position.x, p.g.position.z)) { p.down = true; p.hitT = 0; award(60, "Slipped!"); }
+      });
+
+      cars.forEach((c) => {
+        if (c.crashed) {
+          c.g.position.x += c.vx * dt; c.g.position.z += c.vz * dt; c.vx *= 1 - dt * 1.5; c.vz *= 1 - dt * 1.5;
+          c.g.rotation.y += c.spin * dt; c.spin *= 1 - dt * 1.2;
+        } else {
+          c.g.position.x += c.dir * c.speed * dt;
+          if (Math.abs(c.g.position.x) > 160) c.g.position.x = -c.dir * 160;
+          const front = c.g.position.x + c.dir * 2;
+          if (onSplat(front, c.g.position.z)) {
+            c.crashed = true; c.vx = c.dir * c.speed; c.vz = (Math.random() - 0.5) * 8;
+            c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; award(150, "Car skid!");
+          } else if (launched && Math.hypot(front - pos.x, c.g.position.z - pos.z) < size + 2 && pos.y < 4) {
+            c.crashed = true; c.vx = c.dir * c.speed * 0.5; c.vz = 4; c.spin = 4;
+            award(200, "Windshield hit!"); vel.y = 10; vel.z += 3;
+          }
+          cars.forEach((other) => {
+            if (other !== c && other.crashed && Math.abs(other.g.position.z - c.g.position.z) < 3 && Math.abs(other.g.position.x - front) < 2.5) {
+              c.crashed = true; c.vx = c.dir * c.speed * 0.4; c.vz = (Math.random() - 0.5) * 4; c.spin = 3;
+              other.vx += c.dir * 5; other.spin += 3; award(250, "Pile-up!");
+            }
+          });
+        }
+        if (c.crashed) peds.forEach((p) => {
+          if (!p.down && c.g.position.distanceTo(p.g.position) < 2.5 && Math.hypot(c.vx, c.vz) > 2) {
+            p.down = true; p.hitT = 0; award(120, "Bowled over!");
+          }
+        });
+      });
+
+      const target = launched ? new THREE.Vector3(pos.x, pos.y + 8, pos.z - 14) : new THREE.Vector3(0, ROOF + 7, -9);
+      camPos.lerp(target, 1 - Math.pow(0.02, dt));
+      camera.position.copy(camPos);
+      camera.lookAt(launched ? pos.x : 0, launched ? pos.y : ROOF - 10, launched ? pos.z + 4 : 12);
+      renderer.render(scene, camera);
+      raf = requestAnimationFrame(animate);
+    };
+    raf = requestAnimationFrame(animate);
+
+    return () => {
+      disposed = true; cancelAnimationFrame(raf); if (endTimer) clearTimeout(endTimer);
+      window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("resize", resize); observer.disconnect();
+      geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose());
+      renderer.dispose(); renderer.domElement.remove();
+    };
+  }, [phase, run, upgrades]);
+
+  return (
+    <main className="muddy-page">
+      <header className="muddy-header">
+        <a href="/games" className="muddy-back">← All games</a>
+        <div className="muddy-brand">SHH <span>DESIGN</span></div>
+      </header>
+      <section className="muddy-shell">
+        <div className="muddy-heading">
+          <div><div className="muddy-kicker">A VERY MESSY ARCADE GAME</div><h1>MUDDY HEIGHTS</h1><p>One rooftop. One questionable projectile. Total chaos.</p></div>
+          <div className="muddy-best"><span>PERSONAL BEST</span><strong>{best.toLocaleString()}</strong></div>
+        </div>
+        <div className="muddy-game-frame">
+          <div ref={mount} className="muddy-game-canvas" />
+          {phase === "playing" && <>
+            <div className="muddy-score"><strong>{score.toLocaleString()}</strong>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
+            <div className="muddy-instructions">Hold &amp; release <b>SPACE</b> to launch<br />W A S D / arrows to steer<br />SPACE to bounce · R to restart</div>
+            <div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div>
+          </>}
+          {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
+            <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ULTIMATE STREET DISASTER</div><h2>MUDDY HEIGHTS</h2>
+            <p>Locked on the roof with nowhere to go…<br />Look out below!</p>
+            {phase === "over" && <div className="muddy-final-score"><span>RUN SCORE</span><strong>{score.toLocaleString()}</strong></div>}
+            <div className="muddy-wallet"><span>BEST: {best.toLocaleString()}</span><span>CASH: <b>{"$" + money.toLocaleString()}</b></span></div>
+            <div className="muddy-shop">{SHOP.map((item) => {
+              const cost = item.cost * (upgrades[item.key] + 1);
+              return <button type="button" key={item.key} className="muddy-upgrade" onClick={() => buy(item.key, item.cost)} disabled={money < cost}>
+                <strong>{item.name}</strong><span>{item.desc}</span><small>{"LVL " + upgrades[item.key] + " · $" + cost}</small>
+              </button>;
+            })}</div>
+            <button type="button" className="muddy-play-button" onClick={start}>{phase === "menu" ? "PLAY GAME" : "GO AGAIN"} <span>→</span></button>
+            <div className="muddy-enter-hint">PRESS ENTER TO PLAY</div>
+          </div></div>}
+        </div>
+        <div className="muddy-controls"><span><i /> HOLD SPACE TO CHARGE</span><span>W A S D TO STEER</span><span>SPACE TO BOUNCE</span><span>R TO RESTART</span></div>
+      </section>
+      <footer className="muddy-footer">AN SHH DESIGN ARCADE GAME</footer>
+    </main>
+  );
+}
