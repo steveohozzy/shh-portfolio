@@ -215,19 +215,33 @@ export default function MuddyHeightsGame() {
       peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes });
     }
 
-    type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number };
+    type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number; halfLength: number };
     const cars: TrafficCar[] = [], carColours = ["#c53030", "#2b6cb0", "#f6e05e", "#f7fafc", "#2f855a", "#1a202c"];
     for (let i = 0; i < 12; i++) {
-      const g = new THREE.Group(), c = carColours[i % 6];
-      box(4.4, 1.2, 2.2, c, 0, 1.1, 0, g); box(2.4, 1, 2, c, -0.2, 2.2, 0, g);
-      box(2.3, 0.8, 2.05, "#a0d8ef", -0.2, 2.2, 0, g);
-      [[1.4, 1.1], [-1.4, 1.1], [1.4, -1.1], [-1.4, -1.1]].forEach(([wx, wz]) => {
-        const geometry = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 10); geometries.push(geometry);
+      const isBus = i === 11;
+      const g = new THREE.Group(), c = isBus ? "#e9c84d" : carColours[i % 6];
+      if (isBus) {
+        box(8.5, 2.1, 2.6, c, 0, 1.35, 0, g);
+        box(8.1, 1.15, 2.42, "#a6dce7", 0, 2.0, 0, g);
+        for (let windowX = -3.1; windowX <= 3.1; windowX += 1.55) {
+          box(1.25, 0.8, 0.06, "#8bbfce", windowX, 2.0, 1.32, g);
+        }
+        box(0.18, 1.4, 2.5, "#d5ad35", -3.9, 1.55, 0, g);
+      } else {
+        box(4.4, 1.2, 2.2, c, 0, 1.1, 0, g);
+        box(2.4, 1, 2, c, -0.2, 2.2, 0, g);
+        box(2.3, 0.8, 2.05, "#a0d8ef", -0.2, 2.2, 0, g);
+      }
+      const wheelPositions: [number, number][] = isBus
+        ? [[3, 1.3], [-3, 1.3], [3, -1.3], [-3, -1.3]]
+        : [[1.4, 1.1], [-1.4, 1.1], [1.4, -1.1], [-1.4, -1.1]];
+      wheelPositions.forEach(([wx, wz]) => {
+        const geometry = new THREE.CylinderGeometry(isBus ? 0.65 : 0.5, isBus ? 0.65 : 0.5, 0.4, 10); geometries.push(geometry);
         const wheel = new THREE.Mesh(geometry, mat("#111")); wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.5, wz); g.add(wheel);
       });
       const dir = i % 2 ? 1 : -1, z = dir > 0 ? 15.5 : 8.5;
       g.position.set(-150 + i * 26 + Math.random() * 8, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
-      cars.push({ g, dir, speed: 9 + Math.random() * 5, crashed: false, vx: 0, vz: 0, spin: 0 });
+      cars.push({ g, dir, speed: isBus ? 6 + Math.random() * 2 : 9 + Math.random() * 5, crashed: false, vx: 0, vz: 0, spin: 0, halfLength: isBus ? 4.25 : 2.2 });
     }
 
     const keys: Record<string, boolean> = {};
@@ -335,7 +349,7 @@ export default function MuddyHeightsGame() {
         } else {
           c.g.position.x += c.dir * c.speed * dt;
           if (Math.abs(c.g.position.x) > 160) c.g.position.x = -c.dir * 160;
-          const front = c.g.position.x + c.dir * 2;
+          const front = c.g.position.x + c.dir * c.halfLength;
           if (onSplat(front, c.g.position.z)) {
             c.crashed = true; c.vx = c.dir * c.speed; c.vz = (Math.random() - 0.5) * 8;
             c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; award(150, "Car skid!");
