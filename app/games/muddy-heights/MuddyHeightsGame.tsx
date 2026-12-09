@@ -422,7 +422,7 @@ export default function MuddyHeightsGame() {
         <div className="muddy-game-frame">
           <div ref={mount} className="muddy-game-canvas" />
           {phase === "playing" && <>
-            <div className="muddy-score"><strong>{score.toLocaleString()}</strong>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
+            <div className="muddy-score"><strong>{score.toLocaleString()}</strong><small>CASH EARNED: ${score.toLocaleString()}</small>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
             <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Let the bounces play out<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />R to restart</>}</div>
             {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
           </>}
