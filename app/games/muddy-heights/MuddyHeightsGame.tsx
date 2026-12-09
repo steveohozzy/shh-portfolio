@@ -5,10 +5,10 @@ import * as THREE from "three";
 type Upgrade = "size" | "bounce" | "splat" | "corn";
 type Upgrades = Record<Upgrade, number>;
 const SHOP: { key: Upgrade; name: string; desc: string; cost: number }[] = [
-  { key: "size", name: "Burrito", desc: "Bigger poo", cost: 150 },
-  { key: "bounce", name: "Baked Beans", desc: "Bouncier poo", cost: 120 },
-  { key: "splat", name: "Hot Chili", desc: "Bigger splats", cost: 100 },
-  { key: "corn", name: "Sweetcorn", desc: "Visible golden kernels", cost: 80 },
+  { key: "size", name: "🍔 Burger", desc: "Bigger poo", cost: 500 },
+  { key: "bounce", name: "🌶️ Hot Chili", desc: "Higher bounce", cost: 500 },
+  { key: "splat", name: "🍬 Bubblegum", desc: "Bigger splashes", cost: 500 },
+  { key: "corn", name: "🌽 Sweetcorn", desc: "Visible golden kernels", cost: 500 },
 ];
 
 function loadSave() {
@@ -90,8 +90,8 @@ export default function MuddyHeightsGame() {
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#9fd3f0");
-    scene.fog = new THREE.Fog("#9fd3f0", 80, 220);
+    scene.background = new THREE.Color("#bca8d3");
+    scene.fog = new THREE.Fog("#bca8d3", 100, 260);
     const camera = new THREE.PerspectiveCamera(60, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 500);
     scene.add(new THREE.HemisphereLight("#ffffff", "#667755", 1.4));
     const sun = new THREE.DirectionalLight("#fff2d0", 2.2);
@@ -107,22 +107,22 @@ export default function MuddyHeightsGame() {
       mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
     };
     const ROOF = 45;
-    box(400, 1, 400, "#5c9e4a", 0, -0.5, 0);
-    box(400, 0.2, 5, "#bdbdbd", 0, 0.1, 2.5);
-    box(400, 0.1, 14, "#3a3a40", 0, 0.05, 12);
-    box(400, 0.2, 5, "#bdbdbd", 0, 0.1, 21.5);
+    box(400, 1, 400, "#77717f", 0, -0.5, 0);
+    box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 2.5);
+    box(400, 0.1, 14, "#4c4854", 0, 0.05, 12);
+    box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 21.5);
     for (let x = -200; x < 200; x += 8) box(4, 0.12, 0.4, "#f5f5f5", x, 0.11, 12);
-    box(20, ROOF, 16, "#a0522d", 0, ROOF / 2, -8);
-    box(20.5, 1, 16.5, "#777", 0, ROOF + 0.5, -8);
+    box(20, ROOF, 16, "#76618d", 0, ROOF / 2, -8);
+    box(20.5, 1, 16.5, "#35a48c", 0, ROOF + 0.5, -8);
     for (let y = 4; y < ROOF - 2; y += 5) for (let x = -7; x <= 7; x += 4.5) box(2.5, 3, 0.2, "#cfe8ff", x, y, 0.05);
-    const buildingColours = ["#c97b63", "#8a9bb0", "#d8c59a", "#7f6a93", "#b45a5a", "#6f8f7a"];
+    const buildingColours = ["#8e78ad", "#a58bbd", "#c08eaa", "#76628f", "#b77e9c", "#9a88bd"];
     for (let x = -200; x < 200; x += 18) {
       if (Math.abs(x) < 14) continue;
       const h = 15 + ((x * 7919) % 30 + 30) % 30;
       box(16, h, 14, buildingColours[Math.abs(x) % 6], x, h / 2, -8);
       for (let floor = 3; floor < h - 2; floor += 4) {
         for (let windowX = -5; windowX <= 5; windowX += 5) {
-          box(2.1, 2.2, 0.18, "#b9d7df", x + windowX, floor, -0.86);
+          box(2.1, 2.2, 0.18, "#51415f", x + windowX, floor, -0.86);
         }
       }
     }
@@ -131,20 +131,31 @@ export default function MuddyHeightsGame() {
       box(16, h, 14, buildingColours[Math.abs(x + 3) % 6], x, h / 2, 32);
       for (let floor = 3; floor < h - 2; floor += 4) {
         for (let windowX = -5; windowX <= 5; windowX += 5) {
-          box(2.1, 2.2, 0.18, "#b9d7df", x + windowX, floor, 24.86);
+          box(2.1, 2.2, 0.18, "#51415f", x + windowX, floor, 24.86);
         }
       }
     }
     const roofGuy = new THREE.Group(); scene.add(roofGuy);
-    box(1.2, 1.6, 0.8, "#2b6cb0", 0, ROOF + 2.6, -0.8, roofGuy);
+    box(1.2, 1.6, 0.8, "#238b50", 0, ROOF + 2.6, -0.8, roofGuy);
     box(0.8, 0.8, 0.8, "#f1c27d", 0, ROOF + 3.8, -0.8, roofGuy);
+    box(0.38, 1.5, 0.38, "#244b9b", -0.28, ROOF + 0.9, -0.8, roofGuy);
+    box(0.38, 1.5, 0.38, "#244b9b", 0.28, ROOF + 0.9, -0.8, roofGuy);
 
     const size = 0.9 + upgrades.size * 0.35;
     const poo = new THREE.Group(), pooMat = mat("#6b3e1f");
-    for (let i = 0; i < 3; i++) {
-      const g = new THREE.SphereGeometry(size * (1 - i * 0.28), 10, 8); geometries.push(g);
-      const s = new THREE.Mesh(g, pooMat); s.position.y = i * size * 0.6; s.scale.y = 0.7; s.castShadow = true; poo.add(s);
-    }
+    const pooProfile = [
+      new THREE.Vector2(0, -size),
+      new THREE.Vector2(size * 0.58, -size * 0.82),
+      new THREE.Vector2(size * 0.78, -size * 0.28),
+      new THREE.Vector2(size * 0.62, size * 0.22),
+      new THREE.Vector2(size * 0.38, size * 0.62),
+      new THREE.Vector2(size * 0.16, size * 0.9),
+      new THREE.Vector2(0, size * 1.05),
+    ];
+    const pooGeometry = new THREE.LatheGeometry(pooProfile, 10);
+    geometries.push(pooGeometry);
+    const pooBody = new THREE.Mesh(pooGeometry, pooMat);
+    pooBody.castShadow = true; poo.add(pooBody);
     if (upgrades.corn > 0) {
       const kernelMat = mat("#f4c542");
       for (let i = 0; i < Math.min(18, 6 + upgrades.corn * 3); i++) {
@@ -385,7 +396,7 @@ export default function MuddyHeightsGame() {
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
             <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ORIGINAL-STYLE ENDLESS ARCADE</div><h2>MUDDY HEIGHTS</h2>
-            <p>Launch from the rooftop, cause as much chaos as you can,<br />earn cash and upgrade your next drop.</p>
+            <p>WHAT DID YOU EAT!?<br />Pick your food, then GO POOP!</p>
             {phase === "over" && <div className="muddy-final-score"><span>DROP COMPLETE · RUN SCORE</span><strong>{score.toLocaleString()}</strong></div>}
             <div className="muddy-wallet"><span>BEST: {best.toLocaleString()}</span><span>CASH: <b>{"$" + money.toLocaleString()}</b></span></div>
             <div className="muddy-shop">{SHOP.map((item) => {
@@ -394,7 +405,7 @@ export default function MuddyHeightsGame() {
                 <strong>{item.name}</strong><span>{item.desc}</span><small>{"LVL " + upgrades[item.key] + " · $" + cost}</small>
               </button>;
             })}</div>
-            <button type="button" className="muddy-play-button" onClick={start}>{phase === "menu" ? "START FIRST DROP" : "DROP AGAIN"} <span>→</span></button>
+            <button type="button" className="muddy-play-button" onClick={start}>{phase === "menu" ? "GO POOP" : "GO AGAIN"} <span>→</span></button>
             <div className="muddy-enter-hint">PRESS ENTER TO PLAY</div>
           </div></div>}
         </div>
