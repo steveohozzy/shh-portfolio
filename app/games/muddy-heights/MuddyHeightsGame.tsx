@@ -290,7 +290,7 @@ export default function MuddyHeightsGame() {
   return (
     <main className="muddy-page">
       <header className="muddy-header">
-        <a href="/games" className="muddy-back">← All games</a>
+        <a href="/" className="muddy-back">← All games</a>
         <div className="muddy-brand">SHH <span>DESIGN</span></div>
       </header>
       <section className="muddy-shell">
