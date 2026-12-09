@@ -49,9 +49,7 @@ export const metadata: Metadata = {
 export default function SquishyDumplingGamePage() {
   return (
     <main className="min-h-screen bg-background">
-      <Header />
       <SquishyDumplingGameContent />
-      <Footer />
     </main>
   )
 }
