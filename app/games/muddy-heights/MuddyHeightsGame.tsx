@@ -112,6 +112,22 @@ export default function MuddyHeightsGame() {
     box(400, 0.1, 14, "#4c4854", 0, 0.05, 12);
     box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 21.5);
     for (let x = -200; x < 200; x += 8) box(4, 0.12, 0.4, "#f5f5f5", x, 0.11, 12);
+    box(400, 0.2, 4, "#aaa4ae", 0, 0.1, 0);
+    box(400, 0.2, 4, "#aaa4ae", 0, 0.1, 24);
+    for (let x = -120; x <= 120; x += 40) {
+      const poleGeometry = new THREE.CylinderGeometry(0.1, 0.16, 7, 7); geometries.push(poleGeometry);
+      const pole = new THREE.Mesh(poleGeometry, mat("#625b70")); pole.position.set(x, 3.5, 5.2); scene.add(pole);
+      box(1.4, 0.18, 0.5, "#625b70", x + 0.55, 6.8, 5.2);
+      box(0.65, 0.24, 0.55, "#ffe6a1", x + 1.1, 6.65, 5.2);
+      const secondPole = new THREE.Mesh(poleGeometry, mat("#625b70")); secondPole.position.set(x, 3.5, 18.8); scene.add(secondPole);
+      box(1.4, 0.18, 0.5, "#625b70", x + 0.55, 6.8, 18.8);
+      box(0.65, 0.24, 0.55, "#ffe6a1", x + 1.1, 6.65, 18.8);
+    }
+    box(5, 1.4, 1.8, "#b84e63", 34, 0.8, 2.2);
+    box(5.4, 0.25, 2.2, "#d65e6d", 34, 1.65, 2.2);
+    box(0.2, 2.4, 0.2, "#604c68", 31.8, 2.8, 2.2);
+    box(0.2, 2.4, 0.2, "#604c68", 36.2, 2.8, 2.2);
+    box(5.2, 0.3, 2.4, "#e66c7d", 34, 4, 2.2);
     box(20, ROOF, 16, "#76618d", 0, ROOF / 2, -8);
     box(20.5, 1, 16.5, "#35a48c", 0, ROOF + 0.5, -8);
     for (let y = 4; y < ROOF - 2; y += 5) for (let x = -7; x <= 7; x += 4.5) box(2.5, 3, 0.2, "#cfe8ff", x, y, 0.05);
@@ -372,10 +388,10 @@ export default function MuddyHeightsGame() {
         });
       });
 
-      const target = launched ? new THREE.Vector3(pos.x, pos.y + 8, pos.z - 14) : new THREE.Vector3(0, ROOF + 7, -9);
+        const target = launched ? new THREE.Vector3(pos.x, pos.y + 24, pos.z - 10) : new THREE.Vector3(0, ROOF + 7, -9);
       camPos.lerp(target, 1 - Math.pow(0.02, dt));
       camera.position.copy(camPos);
-      camera.lookAt(launched ? pos.x : 0, launched ? pos.y : ROOF - 10, launched ? pos.z + 4 : 12);
+      camera.lookAt(launched ? pos.x : 0, launched ? 0 : ROOF - 10, launched ? pos.z + 12 : 12);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
