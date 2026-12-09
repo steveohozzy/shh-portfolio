@@ -34,6 +34,7 @@ export default function MuddyHeightsGame() {
   const [score, setScore] = useState(0);
   const [messages, setMessages] = useState<string[]>([]);
   const [power, setPower] = useState(0);
+  const [hasLaunched, setHasLaunched] = useState(false);
   const [money, setMoney] = useState(0);
   const [best, setBest] = useState(0);
   const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0, corn: 0 });
@@ -51,7 +52,7 @@ export default function MuddyHeightsGame() {
   }, [money, best, upgrades, loaded]);
 
   const start = useCallback(() => {
-    setScore(0); setMessages([]); setPower(0); setRun((v) => v + 1); setPhase("playing");
+    setScore(0); setMessages([]); setPower(0); setHasLaunched(false); setRun((v) => v + 1); setPhase("playing");
   }, []);
 
   const buy = (key: Upgrade, baseCost: number) => {
@@ -265,6 +266,7 @@ export default function MuddyHeightsGame() {
       const k = e.key.toLowerCase(); if (k === " " || k.startsWith("arrow")) e.preventDefault();
       if (k === " " && !keys[k] && !launched) {
         launched = true;
+        setHasLaunched(true);
         const launchPower = charge;
         vel.set(0, 5 + launchPower * 10 + upgrades.bounce * 0.8, 5 + launchPower * 16);
         setPower(launchPower);
@@ -421,8 +423,8 @@ export default function MuddyHeightsGame() {
           <div ref={mount} className="muddy-game-canvas" />
           {phase === "playing" && <>
             <div className="muddy-score"><strong>{score.toLocaleString()}</strong>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
-            <div className="muddy-instructions">Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />R to restart</div>
-            {!launched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
+            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Let the bounces play out<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />R to restart</>}</div>
+            {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
             <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ORIGINAL-STYLE ENDLESS ARCADE</div><h2>MUDDY HEIGHTS</h2>
