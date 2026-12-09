@@ -118,10 +118,20 @@ export default function MuddyHeightsGame() {
       if (Math.abs(x) < 14) continue;
       const h = 15 + ((x * 7919) % 30 + 30) % 30;
       box(16, h, 14, buildingColours[Math.abs(x) % 6], x, h / 2, -8);
+      for (let floor = 3; floor < h - 2; floor += 4) {
+        for (let windowX = -5; windowX <= 5; windowX += 5) {
+          box(2.1, 2.2, 0.18, "#b9d7df", x + windowX, floor, -0.86);
+        }
+      }
     }
     for (let x = -200; x < 200; x += 18) {
       const h = 12 + ((x * 31) % 25 + 25) % 25;
       box(16, h, 14, buildingColours[Math.abs(x + 3) % 6], x, h / 2, 32);
+      for (let floor = 3; floor < h - 2; floor += 4) {
+        for (let windowX = -5; windowX <= 5; windowX += 5) {
+          box(2.1, 2.2, 0.18, "#b9d7df", x + windowX, floor, 24.86);
+        }
+      }
     }
     const roofGuy = new THREE.Group(); scene.add(roofGuy);
     box(1.2, 1.6, 0.8, "#2b6cb0", 0, ROOF + 2.6, -0.8, roofGuy);
@@ -295,7 +305,7 @@ export default function MuddyHeightsGame() {
       </header>
       <section className="muddy-shell">
         <div className="muddy-heading">
-          <div><div className="muddy-kicker">A VERY MESSY ARCADE GAME</div><h1>MUDDY HEIGHTS</h1><p>One rooftop. One questionable projectile. Total chaos.</p></div>
+          <div><div className="muddy-kicker">ENDLESS CITY SANDBOX</div><h1>MUDDY HEIGHTS</h1><p>No levels. No final boss. Just one city, endless drops and escalating chaos.</p></div>
           <div className="muddy-best"><span>PERSONAL BEST</span><strong>{best.toLocaleString()}</strong></div>
         </div>
         <div className="muddy-game-frame">
@@ -306,9 +316,9 @@ export default function MuddyHeightsGame() {
             <div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div>
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
-            <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ULTIMATE STREET DISASTER</div><h2>MUDDY HEIGHTS</h2>
-            <p>Locked on the roof with nowhere to go…<br />Look out below!</p>
-            {phase === "over" && <div className="muddy-final-score"><span>RUN SCORE</span><strong>{score.toLocaleString()}</strong></div>}
+            <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ORIGINAL-STYLE ENDLESS ARCADE</div><h2>MUDDY HEIGHTS</h2>
+            <p>Launch from the rooftop, cause as much chaos as you can,<br />earn cash and upgrade your next drop.</p>
+            {phase === "over" && <div className="muddy-final-score"><span>DROP COMPLETE · RUN SCORE</span><strong>{score.toLocaleString()}</strong></div>}
             <div className="muddy-wallet"><span>BEST: {best.toLocaleString()}</span><span>CASH: <b>{"$" + money.toLocaleString()}</b></span></div>
             <div className="muddy-shop">{SHOP.map((item) => {
               const cost = item.cost * (upgrades[item.key] + 1);
@@ -316,13 +326,13 @@ export default function MuddyHeightsGame() {
                 <strong>{item.name}</strong><span>{item.desc}</span><small>{"LVL " + upgrades[item.key] + " · $" + cost}</small>
               </button>;
             })}</div>
-            <button type="button" className="muddy-play-button" onClick={start}>{phase === "menu" ? "PLAY GAME" : "GO AGAIN"} <span>→</span></button>
+            <button type="button" className="muddy-play-button" onClick={start}>{phase === "menu" ? "START FIRST DROP" : "DROP AGAIN"} <span>→</span></button>
             <div className="muddy-enter-hint">PRESS ENTER TO PLAY</div>
           </div></div>}
         </div>
         <div className="muddy-controls"><span><i /> HOLD SPACE TO CHARGE</span><span>W A S D TO STEER</span><span>SPACE TO BOUNCE</span><span>R TO RESTART</span></div>
       </section>
-      <footer className="muddy-footer">AN SHH DESIGN ARCADE GAME</footer>
+      <footer className="muddy-footer">ENDLESS ARCADE MODE · NO FINAL LEVEL</footer>
     </main>
   );
 }
