@@ -2,16 +2,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
-type Upgrade = "size" | "bounce" | "splat";
+type Upgrade = "size" | "bounce" | "splat" | "corn";
 type Upgrades = Record<Upgrade, number>;
 const SHOP: { key: Upgrade; name: string; desc: string; cost: number }[] = [
   { key: "size", name: "Burrito", desc: "Bigger poo", cost: 150 },
   { key: "bounce", name: "Baked Beans", desc: "Bouncier poo", cost: 120 },
   { key: "splat", name: "Hot Chili", desc: "Bigger splats", cost: 100 },
+  { key: "corn", name: "Sweetcorn", desc: "Visible golden kernels", cost: 80 },
 ];
 
 function loadSave() {
-  const empty = { money: 0, best: 0, upgrades: { size: 0, bounce: 0, splat: 0 } };
+  const empty = { money: 0, best: 0, upgrades: { size: 0, bounce: 0, splat: 0, corn: 0 } };
   try {
     const saved = JSON.parse(localStorage.getItem("muddy-heights") || "{}");
     return {
@@ -21,6 +22,7 @@ function loadSave() {
         size: Math.max(0, Number(saved.upgrades?.size) || 0),
         bounce: Math.max(0, Number(saved.upgrades?.bounce) || 0),
         splat: Math.max(0, Number(saved.upgrades?.splat) || 0),
+        corn: Math.max(0, Number(saved.upgrades?.corn) || 0),
       },
     };
   } catch { return empty; }
@@ -34,7 +36,7 @@ export default function MuddyHeightsGame() {
   const [power, setPower] = useState(0);
   const [money, setMoney] = useState(0);
   const [best, setBest] = useState(0);
-  const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0 });
+  const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0, corn: 0 });
   const [run, setRun] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
@@ -143,6 +145,17 @@ export default function MuddyHeightsGame() {
       const g = new THREE.SphereGeometry(size * (1 - i * 0.28), 10, 8); geometries.push(g);
       const s = new THREE.Mesh(g, pooMat); s.position.y = i * size * 0.6; s.scale.y = 0.7; s.castShadow = true; poo.add(s);
     }
+    if (upgrades.corn > 0) {
+      const kernelMat = mat("#f4c542");
+      for (let i = 0; i < Math.min(18, 6 + upgrades.corn * 3); i++) {
+        const angle = (i / Math.min(18, 6 + upgrades.corn * 3)) * Math.PI * 2;
+        const kernel = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 5), kernelMat);
+        geometries.push(kernel.geometry);
+        kernel.position.set(Math.cos(angle) * size * 0.58, size * (0.25 + (i % 3) * 0.23), Math.sin(angle) * size * 0.48);
+        kernel.scale.set(1, 0.75, 0.75);
+        poo.add(kernel);
+      }
+    }
     scene.add(poo);
     const pos = new THREE.Vector3(0, ROOF + 1.5, 0.6), vel = new THREE.Vector3();
     let launched = false, charge = 0, chargeDir = 1;
@@ -233,7 +246,7 @@ export default function MuddyHeightsGame() {
       if (launched && !ended) {
         const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         const iz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-        if (!landed) {
+        if (pos.y > size + 0.15) {
           vel.x += -ix * 9 * dt;
           vel.z += iz * 9 * dt;
         }
@@ -249,7 +262,7 @@ export default function MuddyHeightsGame() {
             addSplat(pos.x, pos.z, splashRadius);
             if (!landed) { landed = true; award(25, "BIG SPLAT!"); }
             else if (impactSpeed > 4) award(10, "BOUNCE SPLASH!");
-            const bounceStrength = 0.34 + upgrades.bounce * 0.055;
+            const bounceStrength = Math.min(0.68, 0.34 + upgrades.bounce * 0.055);
             const nextBounce = impactSpeed * bounceStrength;
             vel.y = nextBounce > 2.25 ? nextBounce : 0;
           } else {
