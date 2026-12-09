@@ -171,28 +171,37 @@ export default function MuddyHeightsGame() {
     const award = (n: number, reason: string) => {
       currentScore += n; setScore(currentScore); log.unshift("+" + n + " " + reason); setMessages(log.slice(0, 6));
     };
-    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean };
+    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean; mouth: THREE.Mesh; eyes: THREE.Mesh[] };
     const peds: Ped[] = [], shirts = ["#e53e3e", "#38a169", "#d69e2e", "#805ad5", "#dd6b20", "#319795", "#ed64a6"];
     for (let i = 0; i < 40; i++) {
       const g = new THREE.Group();
-      box(0.9, 1.2, 0.5, shirts[i % 7], 0, 1.6, 0, g);
-      box(0.8, 1, 0.45, "#2d3748", 0, 0.5, 0, g);
-      box(0.6, 0.6, 0.6, "#f1c27d", 0, 2.5, 0, g);
+      const shirt = shirts[i % 7];
+      box(0.9, 1.2, 0.5, shirt, 0, 1.6, 0, g);
+      box(0.22, 0.85, 0.3, shirt, -0.62, 1.55, 0, g);
+      box(0.22, 0.85, 0.3, shirt, 0.62, 1.55, 0, g);
+      box(0.28, 0.75, 0.3, "#2d3748", -0.22, 0.38, 0, g);
+      box(0.28, 0.75, 0.3, "#2d3748", 0.22, 0.38, 0, g);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), mat("#f1c27d"));
+      geometries.push(head.geometry); head.position.set(0, 2.5, 0); head.castShadow = true; g.add(head);
       const secretMouth = i === 17;
       const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6); geometries.push(eyeGeo);
+      const eyeMeshes: THREE.Mesh[] = [];
       [-0.15, 0.15].forEach((eyeX) => {
         const eye = new THREE.Mesh(eyeGeo, mat("#ffffff"));
-        eye.position.set(eyeX, 2.59, 0.285); g.add(eye);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), mat("#202020"));
-        geometries.push((pupil.geometry as THREE.BufferGeometry));
-        pupil.position.set(eyeX, 2.58, 0.34); g.add(pupil);
+        eye.position.set(eyeX, 2.59, 0.315); g.add(eye); eyeMeshes.push(eye);
+        const pupilGeometry = new THREE.SphereGeometry(0.028, 6, 5); geometries.push(pupilGeometry);
+        const pupil = new THREE.Mesh(pupilGeometry, mat("#202020"));
+        pupil.position.set(eyeX, 2.58, 0.37); g.add(pupil);
       });
-      box(secretMouth ? 0.28 : 0.2, secretMouth ? 0.24 : 0.1, 0.07, "#402020", 0, secretMouth ? 2.34 : 2.36, 0.32, g);
-      if (secretMouth) box(0.16, 0.08, 0.035, "#e65c66", 0, 2.31, 0.37, g);
+      const mouthGeometry = new THREE.BoxGeometry(secretMouth ? 0.28 : 0.2, secretMouth ? 0.24 : 0.1, 0.07);
+      geometries.push(mouthGeometry);
+      const mouth = new THREE.Mesh(mouthGeometry, mat("#402020"));
+      mouth.position.set(0, secretMouth ? 2.34 : 2.36, 0.35); g.add(mouth);
+      if (secretMouth) box(0.16, 0.08, 0.035, "#e65c66", 0, 2.31, 0.395, g);
       const z = Math.random() < 0.5 ? 1 + Math.random() * 3 : 20 + Math.random() * 3;
       g.position.set(-80 + Math.random() * 160, 0.2, z); scene.add(g);
       const dir = Math.random() < 0.5 ? 1 : -1; g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth });
+      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes });
     }
 
     type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number };
@@ -293,8 +302,10 @@ export default function MuddyHeightsGame() {
       poo.position.copy(pos);
 
       peds.forEach((p) => {
-        if (p.down) { p.hitT += dt; p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 6) * p.dir; p.g.position.y = 0.4; return; }
+        if (p.down) { p.hitT += dt; p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 6) * p.dir; p.g.position.y = 0.4; p.mouth.scale.y = 1.8; return; }
         const scared = launched && pos.distanceTo(p.g.position) < 12;
+        p.mouth.scale.y = scared ? 1.8 : 1;
+        p.eyes.forEach((eye) => eye.scale.y = scared ? 1.35 : 1);
         p.g.position.x += p.dir * p.speed * (scared ? 2.2 : 1) * dt;
         if (Math.abs(p.g.position.x) > 120) p.g.position.x = -p.dir * 120;
         const d = Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z);
