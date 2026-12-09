@@ -145,8 +145,8 @@ export default function MuddyHeightsGame() {
     }
     scene.add(poo);
     const pos = new THREE.Vector3(0, ROOF + 1.5, 0.6), vel = new THREE.Vector3();
-    let launched = false, charge = 0, chargeDir = 1, charging = false;
-    let bouncesLeft = 3 + upgrades.bounce, landed = false, stillTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0;
+    let launched = false, charge = 0, chargeDir = 1;
+    let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0;
     const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
     const addSplat = (x: number, z: number, r: number) => {
       const g = new THREE.CircleGeometry(r, 12); geometries.push(g);
@@ -158,17 +158,28 @@ export default function MuddyHeightsGame() {
     const award = (n: number, reason: string) => {
       currentScore += n; setScore(currentScore); log.unshift("+" + n + " " + reason); setMessages(log.slice(0, 6));
     };
-    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number };
+    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean };
     const peds: Ped[] = [], shirts = ["#e53e3e", "#38a169", "#d69e2e", "#805ad5", "#dd6b20", "#319795", "#ed64a6"];
     for (let i = 0; i < 40; i++) {
       const g = new THREE.Group();
       box(0.9, 1.2, 0.5, shirts[i % 7], 0, 1.6, 0, g);
       box(0.8, 1, 0.45, "#2d3748", 0, 0.5, 0, g);
       box(0.6, 0.6, 0.6, "#f1c27d", 0, 2.5, 0, g);
+      const secretMouth = i === 17;
+      const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6); geometries.push(eyeGeo);
+      [-0.15, 0.15].forEach((eyeX) => {
+        const eye = new THREE.Mesh(eyeGeo, mat("#ffffff"));
+        eye.position.set(eyeX, 2.59, 0.285); g.add(eye);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), mat("#202020"));
+        geometries.push((pupil.geometry as THREE.BufferGeometry));
+        pupil.position.set(eyeX, 2.58, 0.34); g.add(pupil);
+      });
+      box(secretMouth ? 0.28 : 0.2, secretMouth ? 0.24 : 0.1, 0.07, "#402020", 0, secretMouth ? 2.34 : 2.36, 0.32, g);
+      if (secretMouth) box(0.16, 0.08, 0.035, "#e65c66", 0, 2.31, 0.37, g);
       const z = Math.random() < 0.5 ? 1 + Math.random() * 3 : 20 + Math.random() * 3;
       g.position.set(-80 + Math.random() * 160, 0.2, z); scene.add(g);
       const dir = Math.random() < 0.5 ? 1 : -1; g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0 });
+      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth });
     }
 
     type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number };
@@ -189,15 +200,16 @@ export default function MuddyHeightsGame() {
     const keys: Record<string, boolean> = {};
     const keyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase(); if (k === " " || k.startsWith("arrow")) e.preventDefault();
-      if (k === " " && !keys[k]) {
-        if (!launched) charging = true;
-        else if (bouncesLeft > 0 && pos.y <= size + 0.5) { vel.y = 12 + upgrades.bounce * 2; bouncesLeft--; }
+      if (k === " " && !keys[k] && !launched) {
+        launched = true;
+        const launchPower = charge;
+        vel.set(0, 5 + launchPower * 10 + upgrades.bounce * 0.8, 5 + launchPower * 16);
+        setPower(launchPower);
       }
       keys[k] = true;
     };
     const keyUp = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase(); keys[k] = false;
-      if (k === " " && charging && !launched) { charging = false; launched = true; vel.set(0, 4 + charge * 6, 3 + charge * 14); }
     };
     window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
     const resize = () => {
@@ -212,31 +224,58 @@ export default function MuddyHeightsGame() {
     const animate = () => {
       if (disposed) return;
       const now = performance.now(), dt = Math.min(0.033, (now - last) / 1000); last = now;
-      if (charging) {
-        charge += chargeDir * dt * 1.2;
-        if (charge > 1) { charge = 1; chargeDir = -1; }
-        if (charge < 0) { charge = 0; chargeDir = 1; }
-        if (now - lastPower > 60) { lastPower = now; setPower(charge); }
+      if (!launched) {
+        charge += chargeDir * dt * 1.35;
+        if (charge >= 1) { charge = 1; chargeDir = -1; }
+        if (charge <= 0) { charge = 0; chargeDir = 1; }
+        if (now - lastPower > 45) { lastPower = now; setPower(charge); }
       }
       if (launched && !ended) {
         const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         const iz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-        const steer = pos.y <= size + 0.3 ? 14 : 9;
-        vel.x += -ix * steer * dt; vel.z += iz * steer * dt; vel.y -= 22 * dt; pos.addScaledVector(vel, dt);
-        if (pos.z < 0.6 && pos.y < ROOF) { pos.z = 0.6; vel.z = Math.abs(vel.z) * 0.5; }
-        if (pos.y < size) {
-          if (vel.y < -6) {
-            addSplat(pos.x, pos.z, 1.5 + upgrades.splat * 0.8 + Math.min(2, -vel.y / 15));
-            if (!landed) { landed = true; award(25, "SPLAT!"); }
-          }
-          pos.y = size; vel.y = -vel.y * (0.35 + upgrades.bounce * 0.12);
-          if (Math.abs(vel.y) < 1) vel.y = 0;
-          vel.x *= 1 - dt * 1.5; vel.z *= 1 - dt * 1.5;
-          if (now - lastSplat > 120 && vel.length() > 2) { lastSplat = now; addSplat(pos.x, pos.z, 0.6 + upgrades.splat * 0.3); }
+        if (!landed) {
+          vel.x += -ix * 9 * dt;
+          vel.z += iz * 9 * dt;
         }
-        poo.rotation.x += vel.z * dt * 0.5; poo.rotation.z -= vel.x * dt * 0.5;
-        if (landed && vel.length() < 0.6) stillTime += dt; else stillTime = 0;
-        if (stillTime > 4 || pos.y < -5) { ended = true; endTimer = setTimeout(() => { if (!disposed) setPhase("over"); }, 1200); }
+        vel.y -= 22 * dt;
+        pos.addScaledVector(vel, dt);
+        if (pos.z < 0.6 && pos.y < ROOF) { pos.z = 0.6; vel.z = Math.abs(vel.z) * 0.35; }
+        if (pos.y < size) {
+          const impactSpeed = Math.max(0, -vel.y);
+          pos.y = size;
+          if (impactSpeed > 2.2) {
+            bounceCount++;
+            const splashRadius = 1.4 + upgrades.splat * 0.85 + Math.min(2.5, impactSpeed / 13);
+            addSplat(pos.x, pos.z, splashRadius);
+            if (!landed) { landed = true; award(25, "BIG SPLAT!"); }
+            else if (impactSpeed > 4) award(10, "BOUNCE SPLASH!");
+            const bounceStrength = 0.34 + upgrades.bounce * 0.055;
+            const nextBounce = impactSpeed * bounceStrength;
+            vel.y = nextBounce > 2.25 ? nextBounce : 0;
+          } else {
+            vel.y = 0;
+          }
+          const groundDrag = Math.pow(0.035, dt);
+          vel.x *= groundDrag;
+          vel.z *= groundDrag;
+          if (now - lastSplat > 220 && impactSpeed > 3) {
+            lastSplat = now;
+            addSplat(pos.x, pos.z, 0.55 + upgrades.splat * 0.3);
+          }
+        }
+        if (landed) {
+          const groundDrag = Math.pow(0.035, dt);
+          vel.x *= groundDrag;
+          vel.z *= groundDrag;
+          if (Math.abs(vel.y) < 0.05 && Math.hypot(vel.x, vel.z) < 0.35) settledTime += dt;
+          else settledTime = 0;
+        }
+        poo.rotation.x += vel.z * dt * 0.5;
+        poo.rotation.z -= vel.x * dt * 0.5;
+        if (settledTime > 1.1 || pos.y < -5) {
+          ended = true;
+          endTimer = setTimeout(() => { if (!disposed) setPhase("over"); }, 850);
+        }
       }
       poo.position.copy(pos);
 
@@ -246,7 +285,11 @@ export default function MuddyHeightsGame() {
         p.g.position.x += p.dir * p.speed * (scared ? 2.2 : 1) * dt;
         if (Math.abs(p.g.position.x) > 120) p.g.position.x = -p.dir * 120;
         const d = Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z);
-        if (launched && d < size + 0.8 && pos.y < 3.5) { p.down = true; p.hitT = 0; award(100, "Direct hit!"); }
+        if (launched && d < size + 0.8 && pos.y < 3.5) {
+          p.down = true; p.hitT = 0;
+          if (p.secretMouth && pos.y > 1.8) award(500, "SECRET MOUTH SHOT!");
+          else award(100, "Direct hit!");
+        }
         else if (onSplat(p.g.position.x, p.g.position.z)) { p.down = true; p.hitT = 0; award(60, "Slipped!"); }
       });
 
@@ -263,7 +306,8 @@ export default function MuddyHeightsGame() {
             c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; award(150, "Car skid!");
           } else if (launched && Math.hypot(front - pos.x, c.g.position.z - pos.z) < size + 2 && pos.y < 4) {
             c.crashed = true; c.vx = c.dir * c.speed * 0.5; c.vz = 4; c.spin = 4;
-            award(200, "Windshield hit!"); vel.y = 10; vel.z += 3;
+            award(200, "Windshield hit!");
+            if (landed) { vel.y = Math.max(vel.y, 7 + upgrades.bounce); settledTime = 0; }
           }
           cars.forEach((other) => {
             if (other !== c && other.crashed && Math.abs(other.g.position.z - c.g.position.z) < 3 && Math.abs(other.g.position.x - front) < 2.5) {
@@ -312,8 +356,8 @@ export default function MuddyHeightsGame() {
           <div ref={mount} className="muddy-game-canvas" />
           {phase === "playing" && <>
             <div className="muddy-score"><strong>{score.toLocaleString()}</strong>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
-            <div className="muddy-instructions">Hold &amp; release <b>SPACE</b> to launch<br />W A S D / arrows to steer<br />SPACE to bounce · R to restart</div>
-            <div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div>
+            <div className="muddy-instructions">{launched ? <>W A S D / arrows to steer<br />Watch the bounces and the chaos<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />R to restart</>}</div>
+            {!launched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
             <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ORIGINAL-STYLE ENDLESS ARCADE</div><h2>MUDDY HEIGHTS</h2>
@@ -330,7 +374,7 @@ export default function MuddyHeightsGame() {
             <div className="muddy-enter-hint">PRESS ENTER TO PLAY</div>
           </div></div>}
         </div>
-        <div className="muddy-controls"><span><i /> HOLD SPACE TO CHARGE</span><span>W A S D TO STEER</span><span>SPACE TO BOUNCE</span><span>R TO RESTART</span></div>
+        <div className="muddy-controls"><span><i /> TIME YOUR SPACE-BAR LAUNCH</span><span>W A S D TO STEER IN AIR</span><span>LET THE BOUNCES PLAY OUT</span><span>R TO RESTART</span></div>
       </section>
       <footer className="muddy-footer">ENDLESS ARCADE MODE · NO FINAL LEVEL</footer>
     </main>
