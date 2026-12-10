@@ -946,6 +946,9 @@ export default function TinyLoopsGame() {
     if (e.code !== "Space" && e.code !== "ArrowUp") return;
     e.preventDefault();
     if (e.repeat) return;
+    // Space can be pressed while the START button still has focus. Move focus
+    // to the game frame so the browser cannot activate START again on key-up.
+    e.currentTarget.focus();
     if (status === "ready") start();
     if (status === "ready" || status === "playing") gameRef.current?.setHolding(true);
   };
