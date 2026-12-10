@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Interactive projects and games built for the SHH Design portfolio.
     { url: `${baseUrl}/games/alex-kidd`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/games/tiny-loops`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${baseUrl}/games/muddy-heights`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/online-squishy-dumpling`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/squishy-dumpling-game`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/squishy-dumpling-adventure`, changeFrequency: "monthly", priority: 0.7 },
