@@ -361,6 +361,10 @@ export default function MuddyHeightsGame() {
         if (pos.y > size + 0.15) {
           vel.x += -ix * 9 * dt;
           vel.z += iz * 9 * dt;
+        } else if (ix || iz) {
+          // The original lets you guide the poo after it lands as well.
+          pos.x += -ix * 4.5 * dt;
+          pos.z += iz * 4.5 * dt;
         }
         vel.y -= 22 * dt;
         pos.addScaledVector(vel, dt);
