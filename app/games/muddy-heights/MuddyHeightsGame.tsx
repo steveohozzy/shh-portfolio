@@ -108,6 +108,7 @@ export default function MuddyHeightsGame() {
       mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
     };
     const ROOF = 45;
+    const solidBuildings: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }[] = [];
     box(400, 1, 400, "#77717f", 0, -0.5, 0);
     box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 2.5);
     box(400, 0.1, 14, "#4c4854", 0, 0.05, 12);
@@ -131,12 +132,14 @@ export default function MuddyHeightsGame() {
     box(5.2, 0.3, 2.4, "#e66c7d", 34, 4, 2.2);
     box(20, ROOF, 16, "#76618d", 0, ROOF / 2, -8);
     box(20.5, 1, 16.5, "#35a48c", 0, ROOF + 0.5, -8);
+    solidBuildings.push({ minX: -10.25, maxX: 10.25, minY: 0, maxY: ROOF + 1, minZ: -16.25, maxZ: 0.25 });
     for (let y = 4; y < ROOF - 2; y += 5) for (let x = -7; x <= 7; x += 4.5) box(2.5, 3, 0.2, "#cfe8ff", x, y, 0.05);
     const buildingColours = ["#8e78ad", "#a58bbd", "#c08eaa", "#76628f", "#b77e9c", "#9a88bd"];
     for (let x = -200; x < 200; x += 18) {
       if (Math.abs(x) < 14) continue;
       const h = 15 + ((x * 7919) % 30 + 30) % 30;
       box(16, h, 14, buildingColours[Math.abs(x) % 6], x, h / 2, -8);
+      solidBuildings.push({ minX: x - 8, maxX: x + 8, minY: 0, maxY: h, minZ: -15, maxZ: -1 });
       for (let floor = 3; floor < h - 2; floor += 4) {
         for (let windowX = -5; windowX <= 5; windowX += 5) {
           box(2.1, 2.2, 0.18, "#51415f", x + windowX, floor, -0.86);
@@ -146,6 +149,7 @@ export default function MuddyHeightsGame() {
     for (let x = -200; x < 200; x += 18) {
       const h = 12 + ((x * 31) % 25 + 25) % 25;
       box(16, h, 14, buildingColours[Math.abs(x + 3) % 6], x, h / 2, 32);
+      solidBuildings.push({ minX: x - 8, maxX: x + 8, minY: 0, maxY: h, minZ: 25, maxZ: 39 });
       for (let floor = 3; floor < h - 2; floor += 4) {
         for (let windowX = -5; windowX <= 5; windowX += 5) {
           box(2.1, 2.2, 0.18, "#51415f", x + windowX, floor, 24.86);
@@ -304,6 +308,41 @@ export default function MuddyHeightsGame() {
         }
         vel.y -= 22 * dt;
         pos.addScaledVector(vel, dt);
+
+        // Solid building collision: use an expanded box for the poo's radius,
+        // then push it back to the nearest face and reflect the incoming motion.
+        for (let i = 0; i < solidBuildings.length; i++) {
+          const wall = solidBuildings[i];
+          const minX = wall.minX - size, maxX = wall.maxX + size;
+          const minY = wall.minY - size, maxY = wall.maxY + size;
+          const minZ = wall.minZ - size, maxZ = wall.maxZ + size;
+          if (pos.x <= minX || pos.x >= maxX || pos.y <= minY || pos.y >= maxY || pos.z <= minZ || pos.z >= maxZ) continue;
+
+          const faces = [
+            { depth: pos.x - minX, axis: "x", value: minX - 0.02, normal: -1 },
+            { depth: maxX - pos.x, axis: "x", value: maxX + 0.02, normal: 1 },
+            { depth: pos.y - minY, axis: "y", value: minY - 0.02, normal: -1 },
+            { depth: maxY - pos.y, axis: "y", value: maxY + 0.02, normal: 1 },
+            { depth: pos.z - minZ, axis: "z", value: minZ - 0.02, normal: -1 },
+            { depth: maxZ - pos.z, axis: "z", value: maxZ + 0.02, normal: 1 },
+          ];
+          faces.sort((a, b) => a.depth - b.depth);
+          const face = faces[0];
+          if (face.axis === "x") {
+            pos.x = face.value;
+            if (vel.x * face.normal < 0) vel.x = -vel.x * 0.38;
+            vel.z *= 0.82;
+          } else if (face.axis === "y") {
+            pos.y = face.value;
+            if (vel.y * face.normal < 0) vel.y = -vel.y * 0.32;
+            vel.x *= 0.82; vel.z *= 0.82;
+          } else {
+            pos.z = face.value;
+            if (vel.z * face.normal < 0) vel.z = -vel.z * 0.38;
+            vel.x *= 0.82;
+          }
+          break;
+        }
         if (pos.z < 0.6 && pos.y < ROOF) { pos.z = 0.6; vel.z = Math.abs(vel.z) * 0.35; }
         if (pos.y < size) {
           const impactSpeed = Math.max(0, -vel.y);
