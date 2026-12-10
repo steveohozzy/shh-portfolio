@@ -307,7 +307,7 @@ export default function MuddyHeightsGame() {
     scene.add(poo);
     const pos = new THREE.Vector3(0, ROOF + 1.5, 0.6), vel = new THREE.Vector3();
     let launched = false, charge = 0, chargeDir = 1, aimAngle = 0;
-    let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0, slowMoActive = false;
+    let landed = false, settledTime = 0, groundControlTime = 0, groundControlExpired = false, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0, slowMoActive = false;
     const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
     let crashCombo = 0;
     const particleGeometry = new THREE.SphereGeometry(0.13, 7, 5); geometries.push(particleGeometry);
@@ -481,17 +481,32 @@ export default function MuddyHeightsGame() {
       if (launched && !ended) {
         const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         const iz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-        // Air steering is responsive but doesn't create endless acceleration.
-        // Once grounded, steering is deliberately weaker and momentum fades fast.
+        // Air steering stays responsive. After the final bounce, allow a short
+        // three-second ground-control window, then permanently lock movement
+        // for this drop even if the player keeps holding the arrow keys.
         const onGround = pos.y <= size + 0.18;
-        const steerPower = onGround ? 5 : 9;
-        vel.x += -ix * steerPower * dt;
-        vel.z += iz * steerPower * dt;
-        const maxSpeed = onGround ? 8 : 15;
-        const travelSpeed = Math.hypot(vel.x, vel.z);
-        if (travelSpeed > maxSpeed) {
-          vel.x = (vel.x / travelSpeed) * maxSpeed;
-          vel.z = (vel.z / travelSpeed) * maxSpeed;
+        const stableOnGround = onGround && vel.y <= 0;
+        if (stableOnGround && !groundControlExpired) {
+          groundControlTime += dt;
+          if (groundControlTime >= 3) {
+            groundControlExpired = true;
+            vel.x = 0;
+            vel.z = 0;
+          }
+        }
+        if (groundControlExpired) {
+          vel.x = 0;
+          vel.z = 0;
+        } else {
+          const steerPower = onGround ? 5 : 9;
+          vel.x += -ix * steerPower * dt;
+          vel.z += iz * steerPower * dt;
+          const maxSpeed = onGround ? 8 : 15;
+          const travelSpeed = Math.hypot(vel.x, vel.z);
+          if (travelSpeed > maxSpeed) {
+            vel.x = (vel.x / travelSpeed) * maxSpeed;
+            vel.z = (vel.z / travelSpeed) * maxSpeed;
+          }
         }
         vel.y -= Math.max(12, 22 - upgrades.float * 2.1) * dt;
         pos.addScaledVector(vel, dt);
