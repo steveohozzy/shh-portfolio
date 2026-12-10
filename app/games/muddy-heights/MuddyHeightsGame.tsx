@@ -475,13 +475,25 @@ export default function MuddyHeightsGame() {
       if (launched && !ended) {
         const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         const iz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-        if (pos.y > size + 0.15) {
-          vel.x += -ix * 9 * dt;
-          vel.z += iz * 9 * dt;
-        } else if (ix || iz) {
-          // The original lets you guide the poo after it lands as well.
-          pos.x += -ix * 4.5 * dt;
-          pos.z += iz * 4.5 * dt;
+        // Keep steering responsive throughout the drop and while bouncing.
+        // Ground control is stronger so the player can roll into another target
+        // instead of stopping as soon as the first splat lands.
+        const onGround = pos.y <= size + 0.18;
+        const steerPower = onGround ? 22 : 15;
+        vel.x += -ix * steerPower * dt;
+        vel.z += iz * steerPower * dt;
+        if (onGround) {
+          const groundSpeed = Math.hypot(vel.x, vel.z);
+          if (groundSpeed > 13) {
+            vel.x = (vel.x / groundSpeed) * 13;
+            vel.z = (vel.z / groundSpeed) * 13;
+          }
+        } else {
+          const airSpeed = Math.hypot(vel.x, vel.z);
+          if (airSpeed > 17) {
+            vel.x = (vel.x / airSpeed) * 17;
+            vel.z = (vel.z / airSpeed) * 17;
+          }
         }
         vel.y -= Math.max(12, 22 - upgrades.float * 2.1) * dt;
         pos.addScaledVector(vel, dt);
@@ -540,23 +552,30 @@ export default function MuddyHeightsGame() {
           } else {
             vel.y = 0;
           }
-          const groundDrag = Math.pow(0.035, dt);
-          vel.x *= groundDrag;
-          vel.z *= groundDrag;
           if (now - lastSplat > 220 && impactSpeed > 3) {
             lastSplat = now;
             addSplat(pos.x, pos.z, 0.55 + upgrades.splat * 0.3);
           }
         }
         if (landed) {
-          const groundDrag = Math.pow(0.035, dt);
+          const groundDrag = Math.pow(0.22, dt);
           vel.x *= groundDrag;
           vel.z *= groundDrag;
           if (Math.abs(vel.y) < 0.05 && Math.hypot(vel.x, vel.z) < 0.35) settledTime += dt;
           else settledTime = 0;
         }
-        poo.rotation.x += vel.z * dt * 0.5;
-        poo.rotation.z -= vel.x * dt * 0.5;
+        // Roll around the axis perpendicular to travel, like a heavy object
+        // tumbling along the street, rather than twisting independently on X/Z.
+        const rollSpeed = Math.hypot(vel.x, vel.z);
+        if (rollSpeed > 0.08) {
+          const rollAxis = new THREE.Vector3(vel.z, 0, -vel.x).normalize();
+          poo.rotateOnWorldAxis(rollAxis, (rollSpeed * dt) / Math.max(0.65, size * 0.9));
+        }
+        // A small, damped wobble keeps each landing lively without random spinning.
+        if (pos.y <= size + 0.2 && rollSpeed > 0.4) {
+          poo.rotation.x += Math.sin(now * 0.018) * dt * 0.22;
+          poo.rotation.z += Math.cos(now * 0.016) * dt * 0.18;
+        }
         if (settledTime > 1.1 || pos.y < -5) {
           ended = true;
           endTimer = setTimeout(() => { if (!disposed) setPhase("over"); }, 850);
