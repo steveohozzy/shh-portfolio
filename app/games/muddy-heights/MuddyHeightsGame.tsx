@@ -523,7 +523,8 @@ export default function MuddyHeightsGame() {
 
     return () => {
       disposed = true; cancelAnimationFrame(raf); if (endTimer) clearTimeout(endTimer);
-      window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp);\n      renderer.domElement.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp);
+      renderer.domElement.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("resize", resize); observer.disconnect();
       geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose());
       particles.forEach((particle) => scene.remove(particle.mesh));
