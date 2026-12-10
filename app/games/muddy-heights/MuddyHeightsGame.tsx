@@ -391,6 +391,8 @@ export default function MuddyHeightsGame() {
             bounceCount++;
             const splashRadius = 1.4 + upgrades.splat * 0.85 + Math.min(2.5, impactSpeed / 13);
             addSplat(pos.x, pos.z, splashRadius);
+            addBurst(pos.x, Math.max(0.5, pos.y), pos.z, 28 + upgrades.splat * 5, 5 + impactSpeed * 0.22);
+            playSound("splat");
             if (!landed) { landed = true; award(25, "BIG SPLAT!"); }
             else if (impactSpeed > 4) award(10, "BOUNCE SPLASH!");
             const bounceStrength = Math.min(0.68, 0.34 + upgrades.bounce * 0.055);
@@ -422,6 +424,12 @@ export default function MuddyHeightsGame() {
         }
       }
       poo.position.copy(pos);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const particle = particles[i]; particle.life -= frameDt; particle.vy -= 13 * dt;
+        particle.mesh.position.x += particle.vx * dt; particle.mesh.position.y += particle.vy * dt; particle.mesh.position.z += particle.vz * dt;
+        particle.mesh.rotation.x += dt * 5; particle.mesh.rotation.z += dt * 4;
+        if (particle.life <= 0 || particle.mesh.position.y < 0.1) { scene.remove(particle.mesh); particles.splice(i, 1); }
+      }
 
       peds.forEach((p) => {
         if (p.down) { p.hitT += dt; p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 6) * p.dir; p.g.position.y = 0.4; p.mouth.scale.y = 1.8; return; }
@@ -433,6 +441,8 @@ export default function MuddyHeightsGame() {
         const d = Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z);
         if (launched && d < size + 0.8 && pos.y < 3.5) {
           p.down = true; p.hitT = 0;
+          addBurst(p.g.position.x, 1.8, p.g.position.z, 12, 3.2);
+          playSound("hit");
           if (p.secretMouth && pos.y > 1.8) award(500, "SECRET MOUTH SHOT!");
           else award(100, "Direct hit!");
         }
@@ -452,6 +462,7 @@ export default function MuddyHeightsGame() {
             c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; award(150, "Car skid!");
           } else if (launched && Math.hypot(front - pos.x, c.g.position.z - pos.z) < size + 2 && pos.y < 4) {
             c.crashed = true; c.vx = c.dir * c.speed * 0.5; c.vz = 4; c.spin = 4;
+            addBurst(pos.x, 1.5, pos.z, 20, 4.5); playSound("crash");
             award(200, "Windshield hit!");
             if (landed) { vel.y = Math.max(vel.y, 7 + upgrades.bounce); settledTime = 0; }
           }
@@ -469,10 +480,10 @@ export default function MuddyHeightsGame() {
         });
       });
 
-        const target = launched ? new THREE.Vector3(pos.x, pos.y + 24, pos.z - 10) : new THREE.Vector3(0, ROOF + 7, -9);
-      camPos.lerp(target, 1 - Math.pow(0.02, dt));
+      const target = launched ? new THREE.Vector3(pos.x * 0.55, pos.y + 15, pos.z - 23) : new THREE.Vector3(0, ROOF + 9, -12);
+      camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
       camera.position.copy(camPos);
-      camera.lookAt(launched ? pos.x : 0, launched ? 0 : ROOF - 10, launched ? pos.z + 12 : 12);
+      camera.lookAt(launched ? pos.x : 0, launched ? pos.y - 5 : ROOF - 12, launched ? pos.z + 9 : 12);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
@@ -483,6 +494,8 @@ export default function MuddyHeightsGame() {
       window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp);
       window.removeEventListener("resize", resize); observer.disconnect();
       geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose());
+      particles.forEach((particle) => scene.remove(particle.mesh));
+      if (audioContext) { void audioContext.close(); audioContext = null; }
       renderer.dispose(); renderer.domElement.remove();
     };
   }, [phase, run, upgrades]);
