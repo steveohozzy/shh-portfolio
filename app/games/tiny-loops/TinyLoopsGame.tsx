@@ -873,7 +873,9 @@ function createWorld(T: any, mount: HTMLDivElement, onHud: (v: { speed: number; 
       applyCartStyle();
       saveProgress();
     },
-    setHolding(value: boolean) { state.holding = value; },
+    setHolding(value: boolean) {
+      if (state.status === "playing") state.holding = value;
+    },
     destroy() {
       cancelAnimationFrame(state.raf);
       observer.disconnect();
@@ -946,11 +948,10 @@ export default function TinyLoopsGame() {
     if (e.code !== "Space" && e.code !== "ArrowUp") return;
     e.preventDefault();
     if (e.repeat) return;
-    // Space can be pressed while the START button still has focus. Move focus
-    // to the game frame so the browser cannot activate START again on key-up.
+    // Keyboard input must never start or reset a run. The START button owns
+    // that action; Space/ArrowUp only controls a run that is already playing.
     e.currentTarget.focus();
-    if (status === "ready") start();
-    if (status === "ready" || status === "playing") gameRef.current?.setHolding(true);
+    gameRef.current?.setHolding(true);
   };
   const handleGameKeyUp = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.code !== "Space" && e.code !== "ArrowUp") return;
