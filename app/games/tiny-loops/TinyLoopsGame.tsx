@@ -873,7 +873,9 @@ function createWorld(T: any, mount: HTMLDivElement, onHud: (v: { speed: number; 
       applyCartStyle();
       saveProgress();
     },
-    setHolding(value: boolean) { state.holding = value; },
+    setHolding(value: boolean) {
+      if (state.status === "playing") state.holding = value;
+    },
     destroy() {
       cancelAnimationFrame(state.raf);
       observer.disconnect();
