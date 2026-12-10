@@ -275,7 +275,9 @@ export default function MuddyHeightsGame() {
       const arms = [g.children[1], g.children[2]].filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
       const z = Math.random() < 0.5 ? 1 + Math.random() * 3 : 20 + Math.random() * 3;
       g.position.set(-80 + Math.random() * 160, 0.2, z); scene.add(g);
-      const dir = Math.random() < 0.5 ? 1 : -1; g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      // Keep faces turned toward the street camera while they walk sideways.
+      g.rotation.y = 0;
       peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes, pupils, brows, arms });
     }
 
