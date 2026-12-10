@@ -233,6 +233,7 @@ export default function MuddyHeightsGame() {
     };
     addSecretTarget(72, 18, "GOLDEN SEWER SECRET!", 900);
     addSecretTarget(-72, 18, "HIDDEN MANHOLE BONUS!", 750);
+    addSecretTarget(0, 18, "SEWER SURPRISE!", 1200);
 
     for (let x = -75; x <= 75; x += 50) {
       const z = x % 2 ? 5.1 : 30.9;
@@ -422,7 +423,7 @@ export default function MuddyHeightsGame() {
         const wheel = new THREE.Mesh(geometry, mat("#111")); wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.5, wz); g.add(wheel);
       });
       const dir = i % 2 ? 1 : -1, z = dir > 0 ? 24 : 12;
-      g.position.set(-150 + i * (300 / 18) + Math.random() * 5, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+      g.position.set(-100 + i * (200 / 18) + Math.random() * 4, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
       cars.push({ g, dir, speed: isBus ? 6 + Math.random() * 2 : 9 + Math.random() * 5, crashed: false, windowHit: false, vx: 0, vz: 0, spin: 0, halfLength: isBus ? 4.25 : 2.2 });
     }
 
@@ -645,7 +646,7 @@ export default function MuddyHeightsGame() {
 
       cars.forEach((c) => {
         if (c.crashed) {
-          c.g.position.x += c.vx * dt; c.g.position.z += c.vz * dt; c.vx *= 1 - dt * 1.5; c.vz *= 1 - dt * 1.5;
+          c.g.position.x += c.vx * dt; c.g.position.z += c.vz * dt; c.vx *= 1 - dt * 0.65; c.vz *= 1 - dt * 0.65;
           c.g.rotation.y += c.spin * dt; c.spin *= 1 - dt * 1.2;
         } else {
           c.g.position.x += c.dir * c.speed * dt;
@@ -688,7 +689,7 @@ export default function MuddyHeightsGame() {
           const moving = a.crashed ? b : a;
           const impactSpeed = Math.hypot(wreck.vx, wreck.vz);
           if (impactSpeed < 2 || Math.abs(wreck.g.position.z - moving.g.position.z) > 2.8) continue;
-          if (Math.abs(wreck.g.position.x - moving.g.position.x) > wreck.halfLength + moving.halfLength * 0.65) continue;
+          if (Math.abs(wreck.g.position.x - moving.g.position.x) > wreck.halfLength + moving.halfLength * 0.65 + 3.5) continue;
           moving.crashed = true;
           moving.vx = wreck.vx * 0.72 + moving.dir * moving.speed * 0.28;
           moving.vz = wreck.vz * 0.65 + (Math.random() - 0.5) * (5 + upgrades.shock);
