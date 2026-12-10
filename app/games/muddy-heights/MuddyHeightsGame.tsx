@@ -2,17 +2,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
-type Upgrade = "size" | "bounce" | "splat" | "corn";
+type Upgrade = "size" | "bounce" | "splat" | "corn" | "rocket" | "float" | "sticky" | "shock";
 type Upgrades = Record<Upgrade, number>;
 const SHOP: { key: Upgrade; name: string; desc: string; cost: number }[] = [
   { key: "size", name: "🍔 Burger", desc: "Bigger poo", cost: 500 },
   { key: "bounce", name: "🌶️ Hot Chili", desc: "Higher bounce", cost: 500 },
   { key: "splat", name: "🍬 Bubblegum", desc: "Bigger splashes", cost: 500 },
-  { key: "corn", name: "🌽 Sweetcorn", desc: "Visible golden kernels", cost: 500 },
+  { key: "corn", name: "🌽 Sweetcorn", desc: "Golden kernels in every drop", cost: 500 },
+  { key: "rocket", name: "🥤 Rocket Pop", desc: "A stronger, faster launch", cost: 500 },
+  { key: "float", name: "🍥 Marshmallow", desc: "Float longer through the air", cost: 500 },
+  { key: "sticky", name: "🍮 Toffee Pudding", desc: "Wider, stickier splats", cost: 500 },
+  { key: "shock", name: "🌶️ Dynamite Curry", desc: "Bigger blasts and car impacts", cost: 500 },
 ];
 
 function loadSave() {
-  const empty = { money: 0, best: 0, upgrades: { size: 0, bounce: 0, splat: 0, corn: 0 } };
+  const empty = { money: 0, best: 0, upgrades: { size: 0, bounce: 0, splat: 0, corn: 0, rocket: 0, float: 0, sticky: 0, shock: 0 } };
   try {
     const saved = JSON.parse(localStorage.getItem("muddy-heights") || "{}");
     return {
@@ -23,6 +27,10 @@ function loadSave() {
         bounce: Math.max(0, Number(saved.upgrades?.bounce) || 0),
         splat: Math.max(0, Number(saved.upgrades?.splat) || 0),
         corn: Math.max(0, Number(saved.upgrades?.corn) || 0),
+        rocket: Math.max(0, Number(saved.upgrades?.rocket) || 0),
+        float: Math.max(0, Number(saved.upgrades?.float) || 0),
+        sticky: Math.max(0, Number(saved.upgrades?.sticky) || 0),
+        shock: Math.max(0, Number(saved.upgrades?.shock) || 0),
       },
     };
   } catch { return empty; }
@@ -38,7 +46,7 @@ export default function MuddyHeightsGame() {
   const [slowMotion, setSlowMotion] = useState(false);
   const [money, setMoney] = useState(0);
   const [best, setBest] = useState(0);
-  const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0, corn: 0 });
+  const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0, corn: 0, rocket: 0, float: 0, sticky: 0, shock: 0 });
   const [run, setRun] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
@@ -186,6 +194,46 @@ export default function MuddyHeightsGame() {
       vendorStands.push({ g, hit: false, name: "FRUIT CART SMASH!" });
     };
     makeFruitCart(28, 5.8);
+    type StreetProp = { g: THREE.Group; hit: boolean; value: number; label: string };
+    const streetProps: StreetProp[] = [];
+    const addStreetProp = (x: number, z: number, kind: number) => {
+      const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+      if (kind === 0) {
+        box(1.05, 1.35, 0.95, "#39958a", 0, 0.78, 0, g);
+        box(1.15, 0.14, 1.02, "#286d68", 0, 1.5, 0, g);
+        box(0.62, 0.08, 0.12, "#182f37", 0, 1.13, 0.49, g);
+      } else if (kind === 1) {
+        box(0.16, 2.6, 0.16, "#66545d", 0, 1.3, 0, g);
+        box(1.65, 0.95, 0.18, "#f1c65b", 0.55, 2.25, 0, g);
+        box(1.35, 0.12, 0.2, "#fff0b4", 0.55, 2.25, 0.12, g);
+      } else if (kind === 2) {
+        box(0.85, 0.95, 0.85, "#d94b43", 0, 0.55, 0, g);
+        box(1.2, 0.22, 1.1, "#e66c59", 0, 1.05, 0, g);
+        box(0.42, 0.35, 0.42, "#e66c59", 0, 1.32, 0, g);
+      } else {
+        box(1.2, 0.9, 1.1, "#9b704a", 0, 0.48, 0, g);
+        box(0.9, 0.65, 0.85, "#b98a5a", 0.12, 1.25, 0, g);
+        box(1.25, 0.12, 1.15, "#6e4c37", 0, 1.75, 0, g);
+      }
+      streetProps.push({ g, hit: false, value: kind === 3 ? 260 : 180, label: ["BIN SMASH!", "SIGN DOWN!", "HYDRANT HIT!", "CRATE CRASH!"][kind] });
+    };
+    for (let i = 0; i < 12; i++) {
+      const x = -96 + i * 17.5;
+      addStreetProp(x, i % 2 ? 5.2 : 30.8, i % 4);
+    }
+
+    const secretTargets: { g: THREE.Group; x: number; z: number; hit: boolean; value: number; label: string }[] = [];
+    const addSecretTarget = (x: number, z: number, label: string, value: number) => {
+      const g = new THREE.Group(); scene.add(g); g.position.set(x, 0.18, z);
+      const ringGeometry = new THREE.TorusGeometry(0.92, 0.13, 7, 18); geometries.push(ringGeometry);
+      const ring = new THREE.Mesh(ringGeometry, mat("#e7bd45")); ring.rotation.x = Math.PI / 2; g.add(ring);
+      const centre = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 12), mat("#5c6267")); geometries.push(centre.geometry); centre.position.y = -0.05; g.add(centre);
+      for (let i = 0; i < 4; i++) box(0.12, 0.08, 0.12, "#e7bd45", Math.cos(i * Math.PI / 2) * 0.48, 0.03, Math.sin(i * Math.PI / 2) * 0.48, g);
+      secretTargets.push({ g, x, z, hit: false, value, label });
+    };
+    addSecretTarget(72, 18, "GOLDEN SEWER SECRET!", 900);
+    addSecretTarget(-72, 18, "HIDDEN MANHOLE BONUS!", 750);
+
     for (let x = -75; x <= 75; x += 50) {
       const z = x % 2 ? 5.1 : 30.9;
       const table = new THREE.Group(); scene.add(table);
@@ -260,6 +308,7 @@ export default function MuddyHeightsGame() {
     let launched = false, charge = 0, chargeDir = 1;
     let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0, slowMoActive = false;
     const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
+    let crashCombo = 0;
     const particleGeometry = new THREE.SphereGeometry(0.13, 7, 5); geometries.push(particleGeometry);
     const particleMaterial = mat("#70401f");
     const particles: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
@@ -279,7 +328,7 @@ export default function MuddyHeightsGame() {
         m.position.set(x + blob.x * r, 0.25 + Math.random() * 0.015, z + blob.z * r);
         m.scale.set(1.15, 0.78, 1); scene.add(m);
       });
-      splats.push({ x, z, r: r * 1.25 });
+      splats.push({ x, z, r: r * (1.25 + upgrades.sticky * 0.18) });
     };
     const onSplat = (x: number, z: number) => splats.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < s.r * s.r);
     let audioContext: AudioContext | null = null;
@@ -309,7 +358,7 @@ export default function MuddyHeightsGame() {
     const award = (n: number, reason: string) => {
       currentScore += n; setScore(currentScore); log.unshift("+" + n + " " + reason); setMessages(log.slice(0, 6));
     };
-    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean; mouth: THREE.Mesh; eyes: THREE.Mesh[]; pupils: THREE.Mesh[]; brows: THREE.Mesh[]; arms: THREE.Mesh[] };
+    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; fallStyle: number; secretMouth: boolean; mouth: THREE.Mesh; eyes: THREE.Mesh[]; pupils: THREE.Mesh[]; brows: THREE.Mesh[]; arms: THREE.Mesh[]; legs: THREE.Mesh[] };
     const peds: Ped[] = [], shirts = ["#e53e3e", "#38a169", "#d69e2e", "#805ad5", "#dd6b20", "#319795", "#ed64a6"];
     for (let i = 0; i < 64; i++) {
       const g = new THREE.Group();
@@ -339,12 +388,13 @@ export default function MuddyHeightsGame() {
       mouth.position.set(0, secretMouth ? 2.34 : 2.36, 0.35); g.add(mouth);
       if (secretMouth) box(0.16, 0.08, 0.035, "#e65c66", 0, 2.31, 0.395, g);
       const arms = [g.children[1], g.children[2]].filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
+      const legs = [g.children[3], g.children[4]].filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
       const z = Math.random() < 0.5 ? 1.2 + Math.random() * 4.5 : 30.3 + Math.random() * 4.5;
       g.position.set(-112 + Math.random() * 224, 0.2, z); scene.add(g);
       const dir = Math.random() < 0.5 ? 1 : -1;
       // Keep faces turned toward the street camera while they walk sideways.
       g.rotation.y = 0;
-      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes, pupils, brows, arms });
+      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, fallStyle: i % 4, secretMouth, mouth, eyes: eyeMeshes, pupils, brows, arms, legs });
     }
 
     type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; windowHit: boolean; vx: number; vz: number; spin: number; halfLength: number };
@@ -384,7 +434,7 @@ export default function MuddyHeightsGame() {
         setHasLaunched(true);
         playSound("launch");
         const launchPower = charge;
-        vel.set(0, 9.5 + launchPower * 2.5 + upgrades.bounce * 0.8, 11 + launchPower * 5);
+        vel.set(0, 9.5 + launchPower * 2.5 + upgrades.bounce * 0.8 + upgrades.rocket * 1.25, 11 + launchPower * 5 + upgrades.rocket * 2.4);
         setPower(launchPower);
       }
       keys[k] = true;
@@ -432,7 +482,7 @@ export default function MuddyHeightsGame() {
           pos.x += -ix * 4.5 * dt;
           pos.z += iz * 4.5 * dt;
         }
-        vel.y -= 22 * dt;
+        vel.y -= Math.max(12, 22 - upgrades.float * 2.1) * dt;
         pos.addScaledVector(vel, dt);
 
         // Solid building collision: use an expanded box for the poo's radius,
@@ -476,9 +526,9 @@ export default function MuddyHeightsGame() {
           pos.y = size;
           if (impactSpeed > 2.2) {
             bounceCount++;
-            const splashRadius = 1.4 + upgrades.splat * 0.85 + Math.min(2.5, impactSpeed / 13);
+            const splashRadius = 1.4 + upgrades.splat * 0.85 + upgrades.sticky * 0.7 + Math.min(2.5, impactSpeed / 13);
             addSplat(pos.x, pos.z, splashRadius);
-            addBurst(pos.x, Math.max(0.5, pos.y), pos.z, 28 + upgrades.splat * 5, 5 + impactSpeed * 0.22);
+            addBurst(pos.x, Math.max(0.5, pos.y), pos.z, 28 + upgrades.splat * 5 + upgrades.shock * 8, 5 + impactSpeed * 0.22 + upgrades.shock * 0.8);
             shakeTime = 0.38; shakeStrength = Math.min(0.9, impactSpeed * 0.025);
             playSound("splat");
             if (!landed) { landed = true; award(25, "BIG SPLAT!"); }
@@ -520,7 +570,15 @@ export default function MuddyHeightsGame() {
       }
 
       peds.forEach((p) => {
-        if (p.down) { p.hitT += dt; p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 6) * p.dir; p.g.position.y = 0.4; p.mouth.scale.y = 1.8; return; }
+        if (p.down) {
+          p.hitT += dt;
+          if (p.fallStyle === 0) p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 5.5) * p.dir;
+          else if (p.fallStyle === 1) p.g.rotation.x = Math.min(Math.PI / 2, p.hitT * 5.2);
+          else if (p.fallStyle === 2) { p.g.rotation.y += p.dir * dt * 8; p.g.rotation.z = Math.min(1.25, p.hitT * 4) * p.dir; }
+          else { p.g.rotation.z = Math.sin(p.hitT * 13) * Math.min(0.9, p.hitT * 2.2); p.g.position.y = 0.2 + Math.abs(Math.sin(p.hitT * 11)) * 0.35; }
+          if (p.fallStyle !== 3) p.g.position.y = 0.4;
+          p.mouth.scale.y = 1.8; return;
+        }
         const distanceToPoo = pos.distanceTo(p.g.position);
         const scared = launched && distanceToPoo < 22;
         const panic = scared ? Math.max(0, 1 - distanceToPoo / 22) : 0;
@@ -530,18 +588,47 @@ export default function MuddyHeightsGame() {
         p.eyes.forEach((eye) => { eye.scale.y = 1 + panic * 0.75; });
         p.pupils.forEach((pupil) => { pupil.position.x = (pupil.position.x < 0 ? -0.15 : 0.15) + faceX; pupil.position.y = 2.58 + faceY; });
         p.brows.forEach((brow, index) => { brow.rotation.z = (index === 0 ? -1 : 1) * panic * 0.48; brow.position.y = 2.73 + panic * 0.045; });
-        p.arms.forEach((arm, index) => { arm.rotation.z = (index === 0 ? 1 : -1) * panic * 1.65; });
-        p.g.position.x += p.dir * p.speed * (scared ? 2.2 : 1) * dt;
+        const stride = Math.sin(now * 0.009 * p.speed) * (scared ? 0.75 : 0.42);
+        p.legs.forEach((leg, index) => { leg.rotation.x = (index === 0 ? 1 : -1) * stride; });
+        p.arms.forEach((arm, index) => {
+          const swing = (index === 0 ? -1 : 1) * stride * 0.65;
+          const panicPose = p.fallStyle === 0 ? panic * 1.65 : p.fallStyle === 1 ? panic * 0.7 : p.fallStyle === 2 ? panic * 2.3 : panic * 1.2;
+          arm.rotation.z = (index === 0 ? 1 : -1) * panicPose + swing;
+        });
+        const fleeSpeed = p.fallStyle === 0 ? 0.35 : p.fallStyle === 1 ? 3.1 : p.fallStyle === 2 ? 1.8 : 2.5;
+        p.g.position.x += p.dir * p.speed * (scared ? fleeSpeed : 1) * dt;
         if (Math.abs(p.g.position.x) > 120) p.g.position.x = -p.dir * 120;
         const d = Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z);
         if (launched && d < size + 0.8 && pos.y < 3.5) {
           p.down = true; p.hitT = 0;
-          addBurst(p.g.position.x, 1.8, p.g.position.z, 12, 3.2);
+          addBurst(p.g.position.x, 1.8, p.g.position.z, 12 + upgrades.shock * 3, 3.2 + upgrades.shock * 0.45);
           playSound("hit");
           if (p.secretMouth && pos.y > 1.8) award(500, "SECRET MOUTH SHOT!");
           else award(100, "Direct hit!");
         }
         else if (onSplat(p.g.position.x, p.g.position.z)) { p.down = true; p.hitT = 0; playSound("hit"); award(60, "Slipped!"); }
+      });
+
+      streetProps.forEach((prop) => {
+        if (prop.hit || !launched || pos.y > 4.2) return;
+        if (Math.hypot(pos.x - prop.g.position.x, pos.z - prop.g.position.z) < size + 1.5) {
+          prop.hit = true;
+          prop.g.rotation.z = pos.x < prop.g.position.x ? -0.95 : 0.95;
+          prop.g.rotation.x = 0.25;
+          addBurst(prop.g.position.x, 1.1, prop.g.position.z, 16 + upgrades.shock * 5, 3.6 + upgrades.shock * 0.7);
+          playSound("crash"); award(prop.value, prop.label);
+        }
+      });
+
+      secretTargets.forEach((target) => {
+        if (target.hit || !launched || pos.y > 2.8) return;
+        if (Math.hypot(pos.x - target.x, pos.z - target.z) < size + 1.05) {
+          target.hit = true; target.g.rotation.z = 0.8;
+          addBurst(target.x, 1.1, target.z, 30, 5.2);
+          playSound("slow"); award(target.value, target.label);
+          vel.y = Math.max(vel.y, 7.5 + upgrades.bounce + upgrades.shock);
+          settledTime = 0;
+        }
       });
 
       vendorStands.forEach((stand) => {
@@ -579,17 +666,11 @@ export default function MuddyHeightsGame() {
             c.crashed = true; c.vx = c.dir * c.speed; c.vz = (Math.random() - 0.5) * 8;
             c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; playSound("crash"); award(150, "Car skid!");
           } else if (launched && Math.hypot(front - pos.x, c.g.position.z - pos.z) < size + 2 && pos.y < 4) {
-            c.crashed = true; c.vx = c.dir * c.speed * 0.5; c.vz = 4; c.spin = 4;
+            c.crashed = true; c.vx = c.dir * c.speed * (0.5 + upgrades.shock * 0.12); c.vz = 4 + upgrades.shock * 1.4; c.spin = 4 + upgrades.shock * 0.7;
             addBurst(pos.x, 1.5, pos.z, 20, 4.5); playSound("crash");
             award(200, "Windshield hit!");
             if (landed) { vel.y = Math.max(vel.y, 7 + upgrades.bounce); settledTime = 0; }
           }
-          cars.forEach((other) => {
-            if (other !== c && other.crashed && Math.abs(other.g.position.z - c.g.position.z) < 3 && Math.abs(other.g.position.x - front) < 2.5) {
-              c.crashed = true; c.vx = c.dir * c.speed * 0.4; c.vz = (Math.random() - 0.5) * 4; c.spin = 3;
-              other.vx += c.dir * 5; other.spin += 3; playSound("crash"); award(250, "Pile-up!");
-            }
-          });
         }
         if (c.crashed) peds.forEach((p) => {
           if (!p.down && c.g.position.distanceTo(p.g.position) < 2.5 && Math.hypot(c.vx, c.vz) > 2) {
@@ -597,6 +678,28 @@ export default function MuddyHeightsGame() {
           }
         });
       });
+
+      // A moving wreck can slam into another vehicle and pass the crash along the street.
+      for (let i = 0; i < cars.length; i++) {
+        for (let j = i + 1; j < cars.length; j++) {
+          const a = cars[i], b = cars[j];
+          if (a.crashed === b.crashed) continue;
+          const wreck = a.crashed ? a : b;
+          const moving = a.crashed ? b : a;
+          const impactSpeed = Math.hypot(wreck.vx, wreck.vz);
+          if (impactSpeed < 2 || Math.abs(wreck.g.position.z - moving.g.position.z) > 2.8) continue;
+          if (Math.abs(wreck.g.position.x - moving.g.position.x) > wreck.halfLength + moving.halfLength * 0.65) continue;
+          moving.crashed = true;
+          moving.vx = wreck.vx * 0.72 + moving.dir * moving.speed * 0.28;
+          moving.vz = wreck.vz * 0.65 + (Math.random() - 0.5) * (5 + upgrades.shock);
+          moving.spin = (Math.random() < 0.5 ? -1 : 1) * (4 + upgrades.shock * 0.8);
+          wreck.vx *= 0.72; wreck.vz += (Math.random() - 0.5) * 2.5; wreck.spin += moving.dir * 2.5;
+          crashCombo++;
+          addBurst(moving.g.position.x, 1.5, moving.g.position.z, 18 + upgrades.shock * 5, 4 + upgrades.shock);
+          shakeTime = 0.42; shakeStrength = Math.min(1.4, 0.55 + impactSpeed * 0.025);
+          playSound("crash"); award(250 + Math.min(500, crashCombo * 75), crashCombo > 1 ? "CHAIN REACTION x" + (crashCombo + 1) + "!" : "PILE-UP!");
+        }
+      }
 
       // Keep the camera high and inside the open street corridor so the rows of
       // tall buildings cannot sit between the camera and the falling poo.
