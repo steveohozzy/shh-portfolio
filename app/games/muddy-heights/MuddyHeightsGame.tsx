@@ -199,6 +199,29 @@ export default function MuddyHeightsGame() {
       splats.push({ x, z, r });
     };
     const onSplat = (x: number, z: number) => splats.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < s.r * s.r);
+    let audioContext: AudioContext | null = null;
+    const playSound = (kind: "launch" | "splat" | "hit" | "crash" | "slow") => {
+      try {
+        if (!audioContext) audioContext = new window.AudioContext();
+        const ctx = audioContext;
+        if (ctx.state === "suspended") void ctx.resume();
+        const osc = ctx.createOscillator(), gain = ctx.createGain(), startAt = ctx.currentTime;
+        const settings = {
+          launch: [180, 620, 0.32, 0.12, "sawtooth"],
+          splat: [115, 42, 0.24, 0.2, "triangle"],
+          hit: [260, 85, 0.16, 0.13, "square"],
+          crash: [95, 28, 0.42, 0.2, "sawtooth"],
+          slow: [420, 180, 0.45, 0.07, "sine"],
+        }[kind];
+        osc.type = settings[4] as OscillatorType;
+        osc.frequency.setValueAtTime(settings[0] as number, startAt);
+        osc.frequency.exponentialRampToValueAtTime(settings[1] as number, startAt + (settings[2] as number));
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(settings[3] as number, startAt + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + (settings[2] as number));
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(startAt); osc.stop(startAt + (settings[2] as number) + 0.02);
+      } catch { /* Audio is optional; gameplay must continue if unavailable. */ }
+    };
     const log: string[] = [];
     const award = (n: number, reason: string) => {
       currentScore += n; setScore(currentScore); log.unshift("+" + n + " " + reason); setMessages(log.slice(0, 6));
@@ -271,6 +294,7 @@ export default function MuddyHeightsGame() {
       if (k === " " && !keys[k] && !launched) {
         launched = true;
         setHasLaunched(true);
+        playSound("launch");
         const launchPower = charge;
         vel.set(0, 5 + launchPower * 10 + upgrades.bounce * 0.8, 5 + launchPower * 16);
         setPower(launchPower);
