@@ -555,16 +555,22 @@ export default function MuddyHeightsGame() {
             addSplat(pos.x, pos.z, 0.55 + upgrades.splat * 0.3);
           }
         }
-        if (landed) {
-          const groundDrag = Math.pow(0.035, dt);
-          vel.x *= groundDrag;
-          vel.z *= groundDrag;
+        // Only apply rolling friction while actually on the ground and
+        // descending. Do not kill horizontal momentum during a bounce.
+        const rolling = pos.y <= size + 0.18 && vel.y <= 0;
+        if (rolling) {
+          if (ix === 0 && iz === 0) {
+            const groundDrag = Math.pow(0.035, dt);
+            vel.x *= groundDrag;
+            vel.z *= groundDrag;
+          }
           if (Math.abs(vel.y) < 0.05 && Math.hypot(vel.x, vel.z) < 0.35) settledTime += dt;
           else settledTime = 0;
+        } else {
+          settledTime = 0;
         }
         // Keep the visual lean tied to travel direction. Avoid cumulative
         // world-axis rotation, which made the character spin out of control.
-        const rollSpeed = Math.hypot(vel.x, vel.z);
         const targetRollX = THREE.MathUtils.clamp(vel.z * 0.055, -0.65, 0.65);
         const targetRollZ = THREE.MathUtils.clamp(-vel.x * 0.055, -0.65, 0.65);
         poo.rotation.x = THREE.MathUtils.damp(poo.rotation.x, targetRollX, 7, dt);
