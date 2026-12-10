@@ -35,6 +35,7 @@ export default function MuddyHeightsGame() {
   const [messages, setMessages] = useState<string[]>([]);
   const [power, setPower] = useState(0);
   const [hasLaunched, setHasLaunched] = useState(false);
+  const [slowMotion, setSlowMotion] = useState(false);
   const [money, setMoney] = useState(0);
   const [best, setBest] = useState(0);
   const [upgrades, setUpgrades] = useState<Upgrades>({ size: 0, bounce: 0, splat: 0, corn: 0 });
@@ -107,7 +108,7 @@ export default function MuddyHeightsGame() {
       const mesh = new THREE.Mesh(geometry, mat(c)); mesh.position.set(x, y, z);
       mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
     };
-    const ROOF = 45;
+    const ROOF = 65;
     const solidBuildings: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }[] = [];
     box(400, 1, 400, "#77717f", 0, -0.5, 0);
     box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 2.5);
@@ -191,7 +192,7 @@ export default function MuddyHeightsGame() {
     scene.add(poo);
     const pos = new THREE.Vector3(0, ROOF + 1.5, 0.6), vel = new THREE.Vector3();
     let launched = false, charge = 0, chargeDir = 1;
-    let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0;
+    let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0, slowMoActive = false;
     const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
     const particleGeometry = new THREE.SphereGeometry(0.13, 7, 5); geometries.push(particleGeometry);
     const particleMaterial = mat("#70401f");
@@ -327,12 +328,15 @@ export default function MuddyHeightsGame() {
       camera.aspect = el.clientWidth / Math.max(el.clientHeight, 1); camera.updateProjectionMatrix();
     };
     const observer = new ResizeObserver(resize); observer.observe(el); window.addEventListener("resize", resize); resize();
-    let last = performance.now();
+    let last = performance.now(), shakeTime = 0, shakeStrength = 0;
     const camPos = new THREE.Vector3(0, ROOF + 8, -10);
 
     const animate = () => {
       if (disposed) return;
-      const now = performance.now(), dt = Math.min(0.033, (now - last) / 1000); last = now;
+      const now = performance.now(), frameDt = Math.min(0.033, (now - last) / 1000); last = now;
+      const shouldSlowMo = launched && !ended && pos.y < 18 && vel.y < -7;
+      if (shouldSlowMo !== slowMoActive) { slowMoActive = shouldSlowMo; if (slowMoActive) playSound("slow"); setSlowMotion(slowMoActive); }
+      const dt = frameDt * (shouldSlowMo ? 0.38 : 1);
       if (!launched) {
         charge += chargeDir * dt * 1.35;
         if (charge >= 1) { charge = 1; chargeDir = -1; }
@@ -392,6 +396,7 @@ export default function MuddyHeightsGame() {
             const splashRadius = 1.4 + upgrades.splat * 0.85 + Math.min(2.5, impactSpeed / 13);
             addSplat(pos.x, pos.z, splashRadius);
             addBurst(pos.x, Math.max(0.5, pos.y), pos.z, 28 + upgrades.splat * 5, 5 + impactSpeed * 0.22);
+            shakeTime = 0.38; shakeStrength = Math.min(0.9, impactSpeed * 0.025);
             playSound("splat");
             if (!landed) { landed = true; award(25, "BIG SPLAT!"); }
             else if (impactSpeed > 4) award(10, "BOUNCE SPLASH!");
@@ -483,6 +488,12 @@ export default function MuddyHeightsGame() {
       const target = launched ? new THREE.Vector3(pos.x * 0.55, pos.y + 15, pos.z - 23) : new THREE.Vector3(0, ROOF + 9, -12);
       camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
       camera.position.copy(camPos);
+      if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - frameDt);
+        const shake = shakeStrength * (shakeTime / 0.38);
+        camera.position.x += (Math.random() - 0.5) * shake;
+        camera.position.y += (Math.random() - 0.5) * shake;
+      }
       camera.lookAt(launched ? pos.x : 0, launched ? pos.y - 5 : ROOF - 12, launched ? pos.z + 9 : 12);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
@@ -514,6 +525,7 @@ export default function MuddyHeightsGame() {
         <div className="muddy-game-frame">
           <div ref={mount} className="muddy-game-canvas" />
           {phase === "playing" && <>
+            {slowMotion && <div className="muddy-slowmo">S L O W&nbsp; M O T I O N</div>}
             <div className="muddy-score"><strong>{score.toLocaleString()}</strong><small>CASH EARNED: ${score.toLocaleString()}</small>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
             <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Let the bounces play out<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />R to restart</>}</div>
             {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
