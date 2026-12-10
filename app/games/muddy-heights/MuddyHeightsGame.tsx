@@ -94,7 +94,7 @@ export default function MuddyHeightsGame() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#bca8d3");
     scene.fog = new THREE.Fog("#bca8d3", 100, 260);
-    const camera = new THREE.PerspectiveCamera(52, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 500);
+    const camera = new THREE.PerspectiveCamera(62, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 500);
     scene.add(new THREE.HemisphereLight("#ffffff", "#667755", 1.4));
     const sun = new THREE.DirectionalLight("#fff2d0", 2.2);
     sun.position.set(40, 80, 30); sun.castShadow = true;
@@ -153,6 +153,50 @@ export default function MuddyHeightsGame() {
     box(0.2, 2.4, 0.2, "#604c68", 31.8, 2.8, 2.2);
     box(0.2, 2.4, 0.2, "#604c68", 36.2, 2.8, 2.2);
     box(5.2, 0.3, 2.4, "#e66c7d", 34, 4, 2.2);
+    // Interactive street vendors and cafe furniture add more targets to aim for.
+    const vendorStands: { g: THREE.Group; hit: boolean; name: string }[] = [];
+    const makeHotDogStand = (x: number, z: number) => {
+      const g = new THREE.Group(); scene.add(g);
+      box(3.8, 1.15, 1.5, "#e34b35", 0, 1.05, 0, g);
+      box(4.1, 0.16, 1.7, "#f6d46a", 0, 1.72, 0, g);
+      box(3.9, 0.22, 1.55, "#f4f0df", 0, 1.87, 0, g);
+      box(3.5, 0.12, 1.3, "#3b8b77", 0, 2.15, 0, g);
+      box(0.16, 1.9, 0.16, "#604c68", -1.85, 2.95, 0, g);
+      box(0.16, 1.9, 0.16, "#604c68", 1.85, 2.95, 0, g);
+      box(4.1, 0.2, 1.8, "#e9bd51", 0, 3.9, 0, g);
+      box(3.8, 0.12, 1.5, "#d34a37", 0, 4.04, 0, g);
+      for (let i = -1; i <= 1; i++) {
+        const sausage = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.55, 3, 7), mat("#b65a31"));
+        sausage.rotation.z = Math.PI / 2; sausage.position.set(i * 0.75, 2.02, 0.2); g.add(sausage);
+      }
+      g.position.set(x, 0, z);
+      vendorStands.push({ g, hit: false, name: "HOT DOG STAND!" });
+    };
+    makeHotDogStand(-34, 5.7);
+    makeHotDogStand(48, 30.3);
+    const makeFruitCart = (x: number, z: number) => {
+      const g = new THREE.Group(); scene.add(g);
+      box(3.3, 0.95, 1.5, "#8b5539", 0, 0.85, 0, g);
+      box(3.5, 0.16, 1.65, "#e2b65b", 0, 1.38, 0, g);
+      ["#e94b42", "#e9c84d", "#68a85c", "#e98c3d", "#bd6ab0"].forEach((colour, i) => {
+        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 7), mat(colour));
+        fruit.position.set(-1.15 + i * 0.57, 1.72 + (i % 2) * 0.08, 0); g.add(fruit);
+      });
+      g.position.set(x, 0, z);
+      vendorStands.push({ g, hit: false, name: "FRUIT CART SMASH!" });
+    };
+    makeFruitCart(28, 5.8);
+    for (let x = -75; x <= 75; x += 50) {
+      const z = x % 2 ? 5.1 : 30.9;
+      const table = new THREE.Group(); scene.add(table);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.16, 12), mat("#f2e5c9"));
+      top.position.y = 1.45; table.add(top);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.4, 8), mat("#66545a"));
+      leg.position.y = 0.72; table.add(leg);
+      const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1.8, 0.75, 12), mat(x % 3 ? "#e56d73" : "#5a9eb1"));
+      umbrella.position.y = 2.5; table.add(umbrella);
+      table.position.set(x, 0, z);
+    }
     box(20, ROOF, 16, "#76618d", 0, ROOF / 2, -8);
     box(20.5, 1, 16.5, "#35a48c", 0, ROOF + 0.5, -8);
     solidBuildings.push({ minX: -10.25, maxX: 10.25, minY: 0, maxY: ROOF + 1, minZ: -16.25, maxZ: 0.25 });
@@ -303,7 +347,7 @@ export default function MuddyHeightsGame() {
       peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes, pupils, brows, arms });
     }
 
-    type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number; halfLength: number };
+    type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; windowHit: boolean; vx: number; vz: number; spin: number; halfLength: number };
     const cars: TrafficCar[] = [], carColours = ["#c53030", "#2b6cb0", "#f6e05e", "#f7fafc", "#2f855a", "#1a202c"];
     for (let i = 0; i < 18; i++) {
       const isBus = i === 17;
@@ -329,7 +373,7 @@ export default function MuddyHeightsGame() {
       });
       const dir = i % 2 ? 1 : -1, z = dir > 0 ? 24 : 12;
       g.position.set(-150 + i * (300 / 18) + Math.random() * 5, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
-      cars.push({ g, dir, speed: isBus ? 6 + Math.random() * 2 : 9 + Math.random() * 5, crashed: false, vx: 0, vz: 0, spin: 0, halfLength: isBus ? 4.25 : 2.2 });
+      cars.push({ g, dir, speed: isBus ? 6 + Math.random() * 2 : 9 + Math.random() * 5, crashed: false, windowHit: false, vx: 0, vz: 0, spin: 0, halfLength: isBus ? 4.25 : 2.2 });
     }
 
     const keys: Record<string, boolean> = {};
@@ -500,6 +544,18 @@ export default function MuddyHeightsGame() {
         else if (onSplat(p.g.position.x, p.g.position.z)) { p.down = true; p.hitT = 0; playSound("hit"); award(60, "Slipped!"); }
       });
 
+      vendorStands.forEach((stand) => {
+        if (stand.hit || !launched || pos.y > 4.5) return;
+        if (Math.hypot(pos.x - stand.g.position.x, pos.z - stand.g.position.z) < size + 2.2) {
+          stand.hit = true;
+          stand.g.rotation.z = pos.x < stand.g.position.x ? -0.75 : 0.75;
+          stand.g.rotation.x = 0.28;
+          addBurst(stand.g.position.x, 1.8, stand.g.position.z, 24, 4.5);
+          addSplat(pos.x, pos.z, 1.5 + upgrades.splat * 0.4);
+          playSound("crash"); award(350, stand.name);
+        }
+      });
+
       cars.forEach((c) => {
         if (c.crashed) {
           c.g.position.x += c.vx * dt; c.g.position.z += c.vz * dt; c.vx *= 1 - dt * 1.5; c.vz *= 1 - dt * 1.5;
@@ -508,7 +564,18 @@ export default function MuddyHeightsGame() {
           c.g.position.x += c.dir * c.speed * dt;
           if (Math.abs(c.g.position.x) > 160) c.g.position.x = -c.dir * 160;
           const front = c.g.position.x + c.dir * c.halfLength;
-          if (onSplat(front, c.g.position.z)) {
+          // Secret shot: thread the poo through the pavement-side car window.
+          const windowZ = c.g.position.z + c.dir * 1.05;
+          const throughWindow = launched && !c.windowHit && pos.y > 1.45 && pos.y < 3.05
+            && Math.abs(pos.x - c.g.position.x) < (c.halfLength > 3 ? 1.15 : 0.95)
+            && Math.abs(pos.z - windowZ) < 0.82;
+          if (throughWindow) {
+            c.windowHit = true; c.crashed = true;
+            c.vx = c.dir * c.speed * 0.35; c.vz = -c.dir * 3.5; c.spin = 3.5;
+            addBurst(pos.x, pos.y, pos.z, 22, 4.2);
+            playSound("crash"); award(500, "THROUGH THE WINDOW!");
+            if (landed) { vel.y = Math.max(vel.y, 6.5 + upgrades.bounce); settledTime = 0; }
+          } else if (onSplat(front, c.g.position.z)) {
             c.crashed = true; c.vx = c.dir * c.speed; c.vz = (Math.random() - 0.5) * 8;
             c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; playSound("crash"); award(150, "Car skid!");
           } else if (launched && Math.hypot(front - pos.x, c.g.position.z - pos.z) < size + 2 && pos.y < 4) {
@@ -534,10 +601,11 @@ export default function MuddyHeightsGame() {
       // Keep the camera high and inside the open street corridor so the rows of
       // tall buildings cannot sit between the camera and the falling poo.
       const focus = launched ? pos : new THREE.Vector3(0, ROOF + 1.5, 0.6);
-      const cameraX = focus.x + Math.sin(cameraYaw) * 13;
-      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * 10, 3.5, 33);
-      const target = new THREE.Vector3(cameraX, focus.y + 25, cameraZ);
-      camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
+      // Tight, low follow camera keeps street-level reactions large in frame.
+      const cameraX = focus.x + Math.sin(cameraYaw) * (launched ? 4.5 : 13);
+      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * (launched ? 7.5 : 10), 3.5, 33);
+      const target = new THREE.Vector3(cameraX, focus.y + (launched ? 5.5 : 25), cameraZ);
+      camPos.lerp(target, 1 - Math.pow(launched ? 0.008 : 0.025, frameDt));
       camera.position.copy(camPos);
       if (shakeTime > 0) {
         shakeTime = Math.max(0, shakeTime - frameDt);
@@ -545,7 +613,7 @@ export default function MuddyHeightsGame() {
         camera.position.x += (Math.random() - 0.5) * shake;
         camera.position.y += (Math.random() - 0.5) * shake;
       }
-      camera.lookAt(focus.x, launched ? pos.y - 1.5 : ROOF - 12, focus.z);
+      camera.lookAt(focus.x, launched ? pos.y + 0.15 : ROOF - 12, focus.z);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
