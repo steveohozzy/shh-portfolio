@@ -94,7 +94,7 @@ export default function MuddyHeightsGame() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#bca8d3");
     scene.fog = new THREE.Fog("#bca8d3", 100, 260);
-    const camera = new THREE.PerspectiveCamera(60, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 500);
+    const camera = new THREE.PerspectiveCamera(52, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 500);
     scene.add(new THREE.HemisphereLight("#ffffff", "#667755", 1.4));
     const sun = new THREE.DirectionalLight("#fff2d0", 2.2);
     sun.position.set(40, 80, 30); sun.castShadow = true;
@@ -243,7 +243,7 @@ export default function MuddyHeightsGame() {
     const award = (n: number, reason: string) => {
       currentScore += n; setScore(currentScore); log.unshift("+" + n + " " + reason); setMessages(log.slice(0, 6));
     };
-    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean; mouth: THREE.Mesh; eyes: THREE.Mesh[] };
+    type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean; mouth: THREE.Mesh; eyes: THREE.Mesh[]; pupils: THREE.Mesh[]; brows: THREE.Mesh[]; arms: THREE.Mesh[] };
     const peds: Ped[] = [], shirts = ["#e53e3e", "#38a169", "#d69e2e", "#805ad5", "#dd6b20", "#319795", "#ed64a6"];
     for (let i = 0; i < 40; i++) {
       const g = new THREE.Group();
@@ -257,23 +257,26 @@ export default function MuddyHeightsGame() {
       geometries.push(head.geometry); head.position.set(0, 2.5, 0); head.castShadow = true; g.add(head);
       const secretMouth = i === 17;
       const eyeGeo = new THREE.SphereGeometry(0.065, 8, 6); geometries.push(eyeGeo);
-      const eyeMeshes: THREE.Mesh[] = [];
+      const eyeMeshes: THREE.Mesh[] = [], pupils: THREE.Mesh[] = [], brows: THREE.Mesh[] = [];
       [-0.15, 0.15].forEach((eyeX) => {
         const eye = new THREE.Mesh(eyeGeo, mat("#ffffff"));
         eye.position.set(eyeX, 2.59, 0.315); g.add(eye); eyeMeshes.push(eye);
-        const pupilGeometry = new THREE.SphereGeometry(0.028, 6, 5); geometries.push(pupilGeometry);
+        const pupilGeometry = new THREE.SphereGeometry(0.035, 7, 5); geometries.push(pupilGeometry);
         const pupil = new THREE.Mesh(pupilGeometry, mat("#202020"));
-        pupil.position.set(eyeX, 2.58, 0.37); g.add(pupil);
+        pupil.position.set(eyeX, 2.58, 0.37); g.add(pupil); pupils.push(pupil);
+        const brow = box(0.19, 0.045, 0.055, "#59402f", eyeX, 2.73, 0.34, g);
+        brows.push(brow);
       });
-      const mouthGeometry = new THREE.BoxGeometry(secretMouth ? 0.28 : 0.2, secretMouth ? 0.24 : 0.1, 0.07);
+      const mouthGeometry = new THREE.BoxGeometry(secretMouth ? 0.3 : 0.2, secretMouth ? 0.24 : 0.1, 0.07);
       geometries.push(mouthGeometry);
       const mouth = new THREE.Mesh(mouthGeometry, mat("#402020"));
       mouth.position.set(0, secretMouth ? 2.34 : 2.36, 0.35); g.add(mouth);
       if (secretMouth) box(0.16, 0.08, 0.035, "#e65c66", 0, 2.31, 0.395, g);
+      const arms = [g.children[1], g.children[2]].filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
       const z = Math.random() < 0.5 ? 1 + Math.random() * 3 : 20 + Math.random() * 3;
       g.position.set(-80 + Math.random() * 160, 0.2, z); scene.add(g);
       const dir = Math.random() < 0.5 ? 1 : -1; g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes });
+      peds.push({ g, dir, speed: 2 + Math.random() * 2.5, down: false, hitT: 0, secretMouth, mouth, eyes: eyeMeshes, pupils, brows, arms });
     }
 
     type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number; halfLength: number };
@@ -438,9 +441,16 @@ export default function MuddyHeightsGame() {
 
       peds.forEach((p) => {
         if (p.down) { p.hitT += dt; p.g.rotation.z = Math.min(Math.PI / 2, p.hitT * 6) * p.dir; p.g.position.y = 0.4; p.mouth.scale.y = 1.8; return; }
-        const scared = launched && pos.distanceTo(p.g.position) < 12;
-        p.mouth.scale.y = scared ? 1.8 : 1;
-        p.eyes.forEach((eye) => eye.scale.y = scared ? 1.35 : 1);
+        const distanceToPoo = pos.distanceTo(p.g.position);
+        const scared = launched && distanceToPoo < 22;
+        const panic = scared ? Math.max(0, 1 - distanceToPoo / 22) : 0;
+        const faceX = THREE.MathUtils.clamp((pos.x - p.g.position.x) * 0.035, -0.075, 0.075);
+        const faceY = THREE.MathUtils.clamp((pos.y - 2.5) * 0.018, -0.035, 0.07);
+        p.mouth.scale.set(1 + panic * 0.55, 1 + panic * 3.1, 1);
+        p.eyes.forEach((eye) => { eye.scale.y = 1 + panic * 0.75; });
+        p.pupils.forEach((pupil) => { pupil.position.x = (pupil.position.x < 0 ? -0.15 : 0.15) + faceX; pupil.position.y = 2.58 + faceY; });
+        p.brows.forEach((brow, index) => { brow.rotation.z = (index === 0 ? -1 : 1) * panic * 0.48; brow.position.y = 2.73 + panic * 0.045; });
+        p.arms.forEach((arm, index) => { arm.rotation.z = (index === 0 ? 1 : -1) * panic * 1.65; });
         p.g.position.x += p.dir * p.speed * (scared ? 2.2 : 1) * dt;
         if (Math.abs(p.g.position.x) > 120) p.g.position.x = -p.dir * 120;
         const d = Math.hypot(p.g.position.x - pos.x, p.g.position.z - pos.z);
@@ -485,7 +495,7 @@ export default function MuddyHeightsGame() {
         });
       });
 
-      const target = launched ? new THREE.Vector3(pos.x * 0.55, pos.y + 15, pos.z - 23) : new THREE.Vector3(0, ROOF + 9, -12);
+      const target = launched ? new THREE.Vector3(pos.x * 0.78, pos.y + 8, pos.z + 19) : new THREE.Vector3(0, ROOF + 9, 12);
       camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
       camera.position.copy(camPos);
       if (shakeTime > 0) {
@@ -494,7 +504,7 @@ export default function MuddyHeightsGame() {
         camera.position.x += (Math.random() - 0.5) * shake;
         camera.position.y += (Math.random() - 0.5) * shake;
       }
-      camera.lookAt(launched ? pos.x : 0, launched ? pos.y - 5 : ROOF - 12, launched ? pos.z + 9 : 12);
+      camera.lookAt(launched ? pos.x : 0, launched ? pos.y - 2 : ROOF - 12, launched ? pos.z - 5 : 0);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
