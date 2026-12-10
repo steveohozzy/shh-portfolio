@@ -193,10 +193,26 @@ export default function MuddyHeightsGame() {
     let launched = false, charge = 0, chargeDir = 1;
     let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0;
     const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
+    const particleGeometry = new THREE.SphereGeometry(0.13, 7, 5); geometries.push(particleGeometry);
+    const particleMaterial = mat("#70401f");
+    const particles: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
+    const addBurst = (x: number, y: number, z: number, count: number, force: number) => {
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(particleGeometry, particleMaterial);
+        const angle = Math.random() * Math.PI * 2, lift = 0.25 + Math.random() * 0.95;
+        mesh.position.set(x, y, z); mesh.scale.setScalar(0.55 + Math.random() * 1.4); scene.add(mesh);
+        particles.push({ mesh, vx: Math.cos(angle) * force * (0.35 + Math.random()), vy: force * lift, vz: Math.sin(angle) * force * (0.35 + Math.random()), life: 0.65 + Math.random() * 0.55 });
+      }
+    };
     const addSplat = (x: number, z: number, r: number) => {
-      const g = new THREE.CircleGeometry(r, 12); geometries.push(g);
-      const m = new THREE.Mesh(g, splatMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.25, z); scene.add(m);
-      splats.push({ x, z, r });
+      const blobs = [{ x: 0, z: 0, scale: 1 }, { x: -0.72, z: 0.18, scale: 0.58 }, { x: 0.7, z: -0.22, scale: 0.52 }, { x: 0.12, z: 0.7, scale: 0.48 }, { x: -0.25, z: -0.72, scale: 0.42 }];
+      blobs.forEach((blob) => {
+        const g = new THREE.CircleGeometry(r * blob.scale, 16); geometries.push(g);
+        const m = new THREE.Mesh(g, splatMat); m.rotation.x = -Math.PI / 2;
+        m.position.set(x + blob.x * r, 0.25 + Math.random() * 0.015, z + blob.z * r);
+        m.scale.set(1.15, 0.78, 1); scene.add(m);
+      });
+      splats.push({ x, z, r: r * 1.25 });
     };
     const onSplat = (x: number, z: number) => splats.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < s.r * s.r);
     let audioContext: AudioContext | null = null;
