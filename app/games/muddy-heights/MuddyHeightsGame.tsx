@@ -334,7 +334,14 @@ export default function MuddyHeightsGame() {
     };
     const observer = new ResizeObserver(resize); observer.observe(el); window.addEventListener("resize", resize); resize();
     let last = performance.now(), shakeTime = 0, shakeStrength = 0;
-    const camPos = new THREE.Vector3(0, ROOF + 8, -10);
+    let cameraYaw = 0;
+    const camPos = new THREE.Vector3(0, ROOF + 24, 12);
+    const onMouseMove = (e: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width) return;
+      cameraYaw = THREE.MathUtils.clamp(((e.clientX - rect.left) / rect.width - 0.5) * 1.8, -0.9, 0.9);
+    };
+    renderer.domElement.addEventListener("mousemove", onMouseMove);
 
     const animate = () => {
       if (disposed) return;
@@ -497,16 +504,14 @@ export default function MuddyHeightsGame() {
         });
       });
 
-      const target = launched ? new THREE.Vector3(pos.x * 0.78, pos.y + 8, pos.z + 19) : new THREE.Vector3(0, ROOF + 9, 12);
-      camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
-      camera.position.copy(camPos);
+      // Keep the camera high and inside the open street corridor so the rows of\n      // tall buildings cannot sit between the camera and the falling poo.\n      const focus = launched ? pos : new THREE.Vector3(0, ROOF + 1.5, 0.6);\n      const cameraX = focus.x + Math.sin(cameraYaw) * 13;\n      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * 10, 3.5, 21);\n      const target = new THREE.Vector3(cameraX, focus.y + 25, cameraZ);\n      camPos.lerp(target, 1 - Math.pow(0.025, frameDt));\n      camera.position.copy(camPos);
       if (shakeTime > 0) {
         shakeTime = Math.max(0, shakeTime - frameDt);
         const shake = shakeStrength * (shakeTime / 0.38);
         camera.position.x += (Math.random() - 0.5) * shake;
         camera.position.y += (Math.random() - 0.5) * shake;
       }
-      camera.lookAt(launched ? pos.x : 0, launched ? pos.y - 2 : ROOF - 12, launched ? pos.z - 5 : 0);
+      camera.lookAt(focus.x, launched ? pos.y - 1.5 : ROOF - 12, focus.z);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
@@ -514,7 +519,7 @@ export default function MuddyHeightsGame() {
 
     return () => {
       disposed = true; cancelAnimationFrame(raf); if (endTimer) clearTimeout(endTimer);
-      window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp);\n      renderer.domElement.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("resize", resize); observer.disconnect();
       geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose());
       particles.forEach((particle) => scene.remove(particle.mesh));
@@ -539,7 +544,7 @@ export default function MuddyHeightsGame() {
           {phase === "playing" && <>
             {slowMotion && <div className="muddy-slowmo">S L O W&nbsp; M O T I O N</div>}
             <div className="muddy-score"><strong>{score.toLocaleString()}</strong><small>CASH EARNED: ${score.toLocaleString()}</small>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
-            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Let the bounces play out<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />R to restart</>}</div>
+            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Move mouse to look around<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />Move mouse to look around<br />R to restart</>}</div>
             {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
@@ -557,7 +562,7 @@ export default function MuddyHeightsGame() {
             <div className="muddy-enter-hint">PRESS ENTER TO PLAY</div>
           </div></div>}
         </div>
-        <div className="muddy-controls"><span><i /> TIME YOUR SPACE-BAR LAUNCH</span><span>W A S D TO STEER IN AIR</span><span>LET THE BOUNCES PLAY OUT</span><span>R TO RESTART</span></div>
+        <div className="muddy-controls"><span><i /> TIME YOUR SPACE-BAR LAUNCH</span><span>W A S D / ARROWS TO STEER</span><span>MOUSE TO LOOK AROUND</span><span>R TO RESTART</span></div>
       </section>
       <footer className="muddy-footer">ENDLESS ARCADE MODE · NO FINAL LEVEL</footer>
     </main>
