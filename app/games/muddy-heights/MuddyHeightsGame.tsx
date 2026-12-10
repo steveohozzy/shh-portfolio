@@ -508,7 +508,14 @@ export default function MuddyHeightsGame() {
         });
       });
 
-      // Keep the camera high and inside the open street corridor so the rows of\n      // tall buildings cannot sit between the camera and the falling poo.\n      const focus = launched ? pos : new THREE.Vector3(0, ROOF + 1.5, 0.6);\n      const cameraX = focus.x + Math.sin(cameraYaw) * 13;\n      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * 10, 3.5, 21);\n      const target = new THREE.Vector3(cameraX, focus.y + 25, cameraZ);\n      camPos.lerp(target, 1 - Math.pow(0.025, frameDt));\n      camera.position.copy(camPos);
+      // Keep the camera high and inside the open street corridor so the rows of
+      // tall buildings cannot sit between the camera and the falling poo.
+      const focus = launched ? pos : new THREE.Vector3(0, ROOF + 1.5, 0.6);
+      const cameraX = focus.x + Math.sin(cameraYaw) * 13;
+      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * 10, 3.5, 21);
+      const target = new THREE.Vector3(cameraX, focus.y + 25, cameraZ);
+      camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
+      camera.position.copy(camPos);
       if (shakeTime > 0) {
         shakeTime = Math.max(0, shakeTime - frameDt);
         const shake = shakeStrength * (shakeTime / 0.38);
