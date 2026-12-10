@@ -111,20 +111,42 @@ export default function MuddyHeightsGame() {
     const ROOF = 65;
     const solidBuildings: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }[] = [];
     box(400, 1, 400, "#77717f", 0, -0.5, 0);
-    box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 2.5);
-    box(400, 0.1, 14, "#4c4854", 0, 0.05, 12);
-    box(400, 0.2, 5, "#aaa4ae", 0, 0.1, 21.5);
-    for (let x = -200; x < 200; x += 8) box(4, 0.12, 0.4, "#f5f5f5", x, 0.11, 12);
+    box(400, 0.2, 7, "#aaa4ae", 0, 0.1, 3.5);
+    box(400, 0.1, 22, "#4c4854", 0, 0.05, 18);
+    box(400, 0.2, 7, "#aaa4ae", 0, 0.1, 32.5);
+    for (let x = -200; x < 200; x += 8) box(4, 0.12, 0.4, "#f5f5f5", x, 0.11, 18);
     box(400, 0.2, 4, "#aaa4ae", 0, 0.1, 0);
-    box(400, 0.2, 4, "#aaa4ae", 0, 0.1, 24);
+    box(400, 0.2, 4, "#aaa4ae", 0, 0.1, 36);
     for (let x = -120; x <= 120; x += 40) {
       const poleGeometry = new THREE.CylinderGeometry(0.1, 0.16, 7, 7); geometries.push(poleGeometry);
-      const pole = new THREE.Mesh(poleGeometry, mat("#625b70")); pole.position.set(x, 3.5, 5.2); scene.add(pole);
-      box(1.4, 0.18, 0.5, "#625b70", x + 0.55, 6.8, 5.2);
-      box(0.65, 0.24, 0.55, "#ffe6a1", x + 1.1, 6.65, 5.2);
-      const secondPole = new THREE.Mesh(poleGeometry, mat("#625b70")); secondPole.position.set(x, 3.5, 18.8); scene.add(secondPole);
-      box(1.4, 0.18, 0.5, "#625b70", x + 0.55, 6.8, 18.8);
-      box(0.65, 0.24, 0.55, "#ffe6a1", x + 1.1, 6.65, 18.8);
+      const pole = new THREE.Mesh(poleGeometry, mat("#625b70")); pole.position.set(x, 3.5, 6.5); scene.add(pole);
+      box(1.4, 0.18, 0.5, "#625b70", x + 0.55, 6.8, 6.5);
+      box(0.65, 0.24, 0.55, "#ffe6a1", x + 1.1, 6.65, 6.5);
+      const secondPole = new THREE.Mesh(poleGeometry, mat("#625b70")); secondPole.position.set(x, 3.5, 29.5); scene.add(secondPole);
+      box(1.4, 0.18, 0.5, "#625b70", x + 0.55, 6.8, 29.5);
+      box(0.65, 0.24, 0.55, "#ffe6a1", x + 1.1, 6.65, 29.5);
+    }
+    // Small street furniture gives the pavements the cluttered, lived-in feel of the original.
+    for (let x = -108; x <= 108; x += 36) {
+      [-1, 1].forEach((side) => {
+        const z = side < 0 ? 4.7 : 31.3;
+        // Wooden bench with metal legs.
+        box(3.2, 0.22, 0.8, "#9a6848", x, 0.9, z);
+        box(3.2, 0.2, 0.18, "#9a6848", x, 1.28, z - side * 0.28);
+        box(0.16, 0.85, 0.16, "#55515d", x - 1.25, 0.48, z);
+        box(0.16, 0.85, 0.16, "#55515d", x + 1.25, 0.48, z);
+        // Bright public litter bin.
+        box(0.85, 1.15, 0.8, "#398f83", x + 7, 0.68, z + side * 1.2);
+        box(0.92, 0.12, 0.86, "#286e68", x + 7, 1.3, z + side * 1.2);
+        // A little street tree in a square planter.
+        box(1.8, 0.55, 1.8, "#8c7c70", x - 7, 0.3, z - side * 1.2);
+        const trunk = new THREE.CylinderGeometry(0.16, 0.22, 2.4, 7); geometries.push(trunk);
+        const trunkMesh = new THREE.Mesh(trunk, mat("#765039"));
+        trunkMesh.position.set(x - 7, 1.75, z - side * 1.2); trunkMesh.castShadow = true; scene.add(trunkMesh);
+        const crown = new THREE.IcosahedronGeometry(1.35, 1); geometries.push(crown);
+        const leaves = new THREE.Mesh(crown, mat(side < 0 ? "#65a66d" : "#78ad68"));
+        leaves.position.set(x - 7, 3.35, z - side * 1.2); leaves.castShadow = true; scene.add(leaves);
+      });
     }
     box(5, 1.4, 1.8, "#b84e63", 34, 0.8, 2.2);
     box(5.4, 0.25, 2.2, "#d65e6d", 34, 1.65, 2.2);
@@ -149,11 +171,11 @@ export default function MuddyHeightsGame() {
     }
     for (let x = -200; x < 200; x += 18) {
       const h = 12 + ((x * 31) % 25 + 25) % 25;
-      box(16, h, 14, buildingColours[Math.abs(x + 3) % 6], x, h / 2, 32);
-      solidBuildings.push({ minX: x - 8, maxX: x + 8, minY: 0, maxY: h, minZ: 25, maxZ: 39 });
+      box(16, h, 14, buildingColours[Math.abs(x + 3) % 6], x, h / 2, 44);
+      solidBuildings.push({ minX: x - 8, maxX: x + 8, minY: 0, maxY: h, minZ: 37, maxZ: 51 });
       for (let floor = 3; floor < h - 2; floor += 4) {
         for (let windowX = -5; windowX <= 5; windowX += 5) {
-          box(2.1, 2.2, 0.18, "#51415f", x + windowX, floor, 24.86);
+          box(2.1, 2.2, 0.18, "#51415f", x + windowX, floor, 36.86);
         }
       }
     }
@@ -245,7 +267,7 @@ export default function MuddyHeightsGame() {
     };
     type Ped = { g: THREE.Group; dir: number; speed: number; down: boolean; hitT: number; secretMouth: boolean; mouth: THREE.Mesh; eyes: THREE.Mesh[]; pupils: THREE.Mesh[]; brows: THREE.Mesh[]; arms: THREE.Mesh[] };
     const peds: Ped[] = [], shirts = ["#e53e3e", "#38a169", "#d69e2e", "#805ad5", "#dd6b20", "#319795", "#ed64a6"];
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 64; i++) {
       const g = new THREE.Group();
       const shirt = shirts[i % 7];
       box(0.9, 1.2, 0.5, shirt, 0, 1.6, 0, g);
@@ -273,8 +295,8 @@ export default function MuddyHeightsGame() {
       mouth.position.set(0, secretMouth ? 2.34 : 2.36, 0.35); g.add(mouth);
       if (secretMouth) box(0.16, 0.08, 0.035, "#e65c66", 0, 2.31, 0.395, g);
       const arms = [g.children[1], g.children[2]].filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
-      const z = Math.random() < 0.5 ? 1 + Math.random() * 3 : 20 + Math.random() * 3;
-      g.position.set(-80 + Math.random() * 160, 0.2, z); scene.add(g);
+      const z = Math.random() < 0.5 ? 1.2 + Math.random() * 4.5 : 30.3 + Math.random() * 4.5;
+      g.position.set(-112 + Math.random() * 224, 0.2, z); scene.add(g);
       const dir = Math.random() < 0.5 ? 1 : -1;
       // Keep faces turned toward the street camera while they walk sideways.
       g.rotation.y = 0;
@@ -283,8 +305,8 @@ export default function MuddyHeightsGame() {
 
     type TrafficCar = { g: THREE.Group; dir: number; speed: number; crashed: boolean; vx: number; vz: number; spin: number; halfLength: number };
     const cars: TrafficCar[] = [], carColours = ["#c53030", "#2b6cb0", "#f6e05e", "#f7fafc", "#2f855a", "#1a202c"];
-    for (let i = 0; i < 12; i++) {
-      const isBus = i === 11;
+    for (let i = 0; i < 18; i++) {
+      const isBus = i === 17;
       const g = new THREE.Group(), c = isBus ? "#e9c84d" : carColours[i % 6];
       if (isBus) {
         box(8.5, 2.1, 2.6, c, 0, 1.35, 0, g);
@@ -305,8 +327,8 @@ export default function MuddyHeightsGame() {
         const geometry = new THREE.CylinderGeometry(isBus ? 0.65 : 0.5, isBus ? 0.65 : 0.5, 0.4, 10); geometries.push(geometry);
         const wheel = new THREE.Mesh(geometry, mat("#111")); wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.5, wz); g.add(wheel);
       });
-      const dir = i % 2 ? 1 : -1, z = dir > 0 ? 15.5 : 8.5;
-      g.position.set(-150 + i * 26 + Math.random() * 8, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+      const dir = i % 2 ? 1 : -1, z = dir > 0 ? 24 : 12;
+      g.position.set(-150 + i * (300 / 18) + Math.random() * 5, 0, z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
       cars.push({ g, dir, speed: isBus ? 6 + Math.random() * 2 : 9 + Math.random() * 5, crashed: false, vx: 0, vz: 0, spin: 0, halfLength: isBus ? 4.25 : 2.2 });
     }
 
@@ -318,7 +340,7 @@ export default function MuddyHeightsGame() {
         setHasLaunched(true);
         playSound("launch");
         const launchPower = charge;
-        vel.set(0, 5 + launchPower * 10 + upgrades.bounce * 0.8, 5 + launchPower * 16);
+        vel.set(0, 9.5 + launchPower * 2.5 + upgrades.bounce * 0.8, 11 + launchPower * 5);
         setPower(launchPower);
       }
       keys[k] = true;
@@ -404,6 +426,7 @@ export default function MuddyHeightsGame() {
           break;
         }
         if (pos.z < 0.6 && pos.y < ROOF) { pos.z = 0.6; vel.z = Math.abs(vel.z) * 0.35; }
+        if (pos.z > 35.4 && pos.y < ROOF) { pos.z = 35.4; vel.z = -Math.abs(vel.z) * 0.35; }
         if (pos.y < size) {
           const impactSpeed = Math.max(0, -vel.y);
           pos.y = size;
@@ -512,7 +535,7 @@ export default function MuddyHeightsGame() {
       // tall buildings cannot sit between the camera and the falling poo.
       const focus = launched ? pos : new THREE.Vector3(0, ROOF + 1.5, 0.6);
       const cameraX = focus.x + Math.sin(cameraYaw) * 13;
-      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * 10, 3.5, 21);
+      const cameraZ = THREE.MathUtils.clamp(focus.z + Math.cos(cameraYaw) * 10, 3.5, 33);
       const target = new THREE.Vector3(cameraX, focus.y + 25, cameraZ);
       camPos.lerp(target, 1 - Math.pow(0.025, frameDt));
       camera.position.copy(camPos);
@@ -556,8 +579,8 @@ export default function MuddyHeightsGame() {
           {phase === "playing" && <>
             {slowMotion && <div className="muddy-slowmo">S L O W&nbsp; M O T I O N</div>}
             <div className="muddy-score"><strong>{score.toLocaleString()}</strong><small>CASH EARNED: ${score.toLocaleString()}</small>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
-            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Move mouse to look around<br />R to restart</> : <>Press <b>SPACE</b> when the meter is high<br />W A S D / arrows to steer in the air<br />Move mouse to look around<br />R to restart</>}</div>
-            {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · PRESS SPACE AT THE TOP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
+            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Move mouse to look around<br />R to restart</> : <>Press <b>SPACE</b> to drop (power is forgiving)<br />W A S D / arrows to steer in the air<br />Move mouse to look around<br />R to restart</>}</div>
+            {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · SPACE TO DROP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
             <div className="muddy-menu-icon">💩</div><div className="muddy-kicker">THE ORIGINAL-STYLE ENDLESS ARCADE</div><h2>MUDDY HEIGHTS</h2>
