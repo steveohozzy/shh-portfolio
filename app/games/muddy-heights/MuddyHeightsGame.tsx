@@ -53,7 +53,7 @@ export default function MuddyHeightsGame() {
   }, [money, best, upgrades, loaded]);
 
   const start = useCallback(() => {
-    setScore(0); setMessages([]); setPower(0); setHasLaunched(false); setRun((v) => v + 1); setPhase("playing");
+    setScore(0); setMessages([]); setPower(0); setHasLaunched(false); setSlowMotion(false); setRun((v) => v + 1); setPhase("playing");
   }, []);
 
   const buy = (key: Upgrade, baseCost: number) => {
@@ -451,7 +451,7 @@ export default function MuddyHeightsGame() {
           if (p.secretMouth && pos.y > 1.8) award(500, "SECRET MOUTH SHOT!");
           else award(100, "Direct hit!");
         }
-        else if (onSplat(p.g.position.x, p.g.position.z)) { p.down = true; p.hitT = 0; award(60, "Slipped!"); }
+        else if (onSplat(p.g.position.x, p.g.position.z)) { p.down = true; p.hitT = 0; playSound("hit"); award(60, "Slipped!"); }
       });
 
       cars.forEach((c) => {
@@ -464,7 +464,7 @@ export default function MuddyHeightsGame() {
           const front = c.g.position.x + c.dir * c.halfLength;
           if (onSplat(front, c.g.position.z)) {
             c.crashed = true; c.vx = c.dir * c.speed; c.vz = (Math.random() - 0.5) * 8;
-            c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; award(150, "Car skid!");
+            c.spin = (Math.random() < 0.5 ? -1 : 1) * 6; playSound("crash"); award(150, "Car skid!");
           } else if (launched && Math.hypot(front - pos.x, c.g.position.z - pos.z) < size + 2 && pos.y < 4) {
             c.crashed = true; c.vx = c.dir * c.speed * 0.5; c.vz = 4; c.spin = 4;
             addBurst(pos.x, 1.5, pos.z, 20, 4.5); playSound("crash");
@@ -474,7 +474,7 @@ export default function MuddyHeightsGame() {
           cars.forEach((other) => {
             if (other !== c && other.crashed && Math.abs(other.g.position.z - c.g.position.z) < 3 && Math.abs(other.g.position.x - front) < 2.5) {
               c.crashed = true; c.vx = c.dir * c.speed * 0.4; c.vz = (Math.random() - 0.5) * 4; c.spin = 3;
-              other.vx += c.dir * 5; other.spin += 3; award(250, "Pile-up!");
+              other.vx += c.dir * 5; other.spin += 3; playSound("crash"); award(250, "Pile-up!");
             }
           });
         }
