@@ -306,7 +306,7 @@ export default function MuddyHeightsGame() {
     }
     scene.add(poo);
     const pos = new THREE.Vector3(0, ROOF + 1.5, 0.6), vel = new THREE.Vector3();
-    let launched = false, charge = 0, chargeDir = 1;
+    let launched = false, charge = 0, chargeDir = 1, aimAngle = 0;
     let landed = false, settledTime = 0, ended = false, lastSplat = 0, currentScore = 0, lastPower = 0, bounceCount = 0, slowMoActive = false;
     const splats: { x: number; z: number; r: number }[] = [], splatMat = mat("#5a3216");
     let crashCombo = 0;
@@ -435,7 +435,9 @@ export default function MuddyHeightsGame() {
         setHasLaunched(true);
         playSound("launch");
         const launchPower = charge;
-        vel.set(0, 9.5 + launchPower * 2.5 + upgrades.bounce * 0.8 + upgrades.rocket * 1.25, 11 + launchPower * 5 + upgrades.rocket * 2.4);
+        const launchSpeed = 11 + launchPower * 5 + upgrades.rocket * 2.4;
+        // A/D lets you choose a left/right launch angle before releasing.
+        vel.set(Math.sin(aimAngle) * launchSpeed, 9.5 + launchPower * 2.5 + upgrades.bounce * 0.8 + upgrades.rocket * 1.25, Math.cos(aimAngle) * launchSpeed);
         setPower(launchPower);
       }
       keys[k] = true;
@@ -470,30 +472,26 @@ export default function MuddyHeightsGame() {
         charge += chargeDir * dt * 1.35;
         if (charge >= 1) { charge = 1; chargeDir = -1; }
         if (charge <= 0) { charge = 0; chargeDir = 1; }
+        // Before launch, A/D aim the drop across the street. Keep the angle
+        // limited so every attempt still travels into the playable city.
+        if (keys.a || keys.arrowleft) aimAngle = Math.max(-0.82, aimAngle - dt * 0.72);
+        if (keys.d || keys.arrowright) aimAngle = Math.min(0.82, aimAngle + dt * 0.72);
         if (now - lastPower > 45) { lastPower = now; setPower(charge); }
       }
       if (launched && !ended) {
         const ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
         const iz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-        // Keep steering responsive throughout the drop and while bouncing.
-        // Ground control is stronger so the player can roll into another target
-        // instead of stopping as soon as the first splat lands.
+        // Air steering is responsive but doesn't create endless acceleration.
+        // Once grounded, steering is deliberately weaker and momentum fades fast.
         const onGround = pos.y <= size + 0.18;
-        const steerPower = onGround ? 22 : 15;
+        const steerPower = onGround ? 5 : 9;
         vel.x += -ix * steerPower * dt;
         vel.z += iz * steerPower * dt;
-        if (onGround) {
-          const groundSpeed = Math.hypot(vel.x, vel.z);
-          if (groundSpeed > 13) {
-            vel.x = (vel.x / groundSpeed) * 13;
-            vel.z = (vel.z / groundSpeed) * 13;
-          }
-        } else {
-          const airSpeed = Math.hypot(vel.x, vel.z);
-          if (airSpeed > 17) {
-            vel.x = (vel.x / airSpeed) * 17;
-            vel.z = (vel.z / airSpeed) * 17;
-          }
+        const maxSpeed = onGround ? 8 : 15;
+        const travelSpeed = Math.hypot(vel.x, vel.z);
+        if (travelSpeed > maxSpeed) {
+          vel.x = (vel.x / travelSpeed) * maxSpeed;
+          vel.z = (vel.z / travelSpeed) * maxSpeed;
         }
         vel.y -= Math.max(12, 22 - upgrades.float * 2.1) * dt;
         pos.addScaledVector(vel, dt);
@@ -558,24 +556,19 @@ export default function MuddyHeightsGame() {
           }
         }
         if (landed) {
-          const groundDrag = Math.pow(0.22, dt);
+          const groundDrag = Math.pow(0.035, dt);
           vel.x *= groundDrag;
           vel.z *= groundDrag;
           if (Math.abs(vel.y) < 0.05 && Math.hypot(vel.x, vel.z) < 0.35) settledTime += dt;
           else settledTime = 0;
         }
-        // Roll around the axis perpendicular to travel, like a heavy object
-        // tumbling along the street, rather than twisting independently on X/Z.
+        // Keep the visual lean tied to travel direction. Avoid cumulative
+        // world-axis rotation, which made the character spin out of control.
         const rollSpeed = Math.hypot(vel.x, vel.z);
-        if (rollSpeed > 0.08) {
-          const rollAxis = new THREE.Vector3(vel.z, 0, -vel.x).normalize();
-          poo.rotateOnWorldAxis(rollAxis, (rollSpeed * dt) / Math.max(0.65, size * 0.9));
-        }
-        // A small, damped wobble keeps each landing lively without random spinning.
-        if (pos.y <= size + 0.2 && rollSpeed > 0.4) {
-          poo.rotation.x += Math.sin(now * 0.018) * dt * 0.22;
-          poo.rotation.z += Math.cos(now * 0.016) * dt * 0.18;
-        }
+        const targetRollX = THREE.MathUtils.clamp(vel.z * 0.055, -0.65, 0.65);
+        const targetRollZ = THREE.MathUtils.clamp(-vel.x * 0.055, -0.65, 0.65);
+        poo.rotation.x = THREE.MathUtils.damp(poo.rotation.x, targetRollX, 7, dt);
+        poo.rotation.z = THREE.MathUtils.damp(poo.rotation.z, targetRollZ, 7, dt);
         if (settledTime > 1.1 || pos.y < -5) {
           ended = true;
           endTimer = setTimeout(() => { if (!disposed) setPhase("over"); }, 850);
