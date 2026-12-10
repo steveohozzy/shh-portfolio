@@ -424,6 +424,21 @@ export function WorkPageContent() {
           </p>
         </div>
 
+        {/* Featured browser game: provide a crawlable internal link to the playable page. */}
+        <div className="mb-12 rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+          <p className="text-primary font-mono text-xs tracking-wider uppercase mb-2">Play online</p>
+          <h2 className="text-2xl font-semibold mb-2">Muddy Heights — Free 3D Arcade Game</h2>
+          <p className="text-muted-foreground leading-relaxed mb-4">
+            Play this chaotic browser game, launch into the street, bounce through the level and discover hidden surprises.
+          </p>
+          <Link
+            href="/games/muddy-heights"
+            className="inline-flex items-center gap-2 text-primary font-medium hover:underline"
+          >
+            Play Muddy Heights <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
         {/* Category Filter */}
         <div className="flex flex-wrap gap-3 mb-12">
           {categories.map((category) => (
