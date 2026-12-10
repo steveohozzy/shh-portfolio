@@ -763,7 +763,7 @@ export default function MuddyHeightsGame() {
           {phase === "playing" && <>
             {slowMotion && <div className="muddy-slowmo">S L O W&nbsp; M O T I O N</div>}
             <div className="muddy-score"><strong>{score.toLocaleString()}</strong><small>CASH EARNED: ${score.toLocaleString()}</small>{messages.map((m, i) => <span key={i} style={{ opacity: 1 - i * 0.15 }}>{m}</span>)}</div>
-            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Move mouse to look around<br />R to restart</> : <>Press <b>SPACE</b> to drop (power is forgiving)<br />W A S D / arrows to steer in the air<br />Move mouse to look around<br />R to restart</>}</div>
+            <div className="muddy-instructions">{hasLaunched ? <>W A S D / arrows to steer<br />Move mouse to look around<br />R to restart</> : <>A / D to aim your launch angle<br />Press <b>SPACE</b> to drop (watch the power)<br />W A S D / arrows to steer in the air and on the ground<br />Move mouse to look around<br />R to restart</>}</div>
             {!hasLaunched && <div className="muddy-power-wrap"><span>LAUNCH POWER · SPACE TO DROP</span><div className="muddy-power-track"><div className="muddy-power-fill" style={{ width: String(power * 100) + "%" }} /></div></div>}
           </>}
           {phase !== "playing" && <div className="muddy-overlay"><div className="muddy-menu-card">
@@ -781,7 +781,7 @@ export default function MuddyHeightsGame() {
             <div className="muddy-enter-hint">PRESS ENTER TO PLAY</div>
           </div></div>}
         </div>
-        <div className="muddy-controls"><span><i /> TIME YOUR SPACE-BAR LAUNCH</span><span>W A S D / ARROWS TO STEER</span><span>MOUSE TO LOOK AROUND</span><span>R TO RESTART</span></div>
+        <div className="muddy-controls"><span><i /> A / D TO AIM · SPACE TO DROP</span><span>W A S D / ARROWS TO STEER</span><span>MOUSE TO LOOK AROUND</span><span>R TO RESTART</span></div>
       </section>
       <footer className="muddy-footer">ENDLESS ARCADE MODE · NO FINAL LEVEL</footer>
     </main>
