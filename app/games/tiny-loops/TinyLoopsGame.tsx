@@ -711,7 +711,9 @@ function createWorld(T: any, mount: HTMLDivElement, onHud: (v: { speed: number; 
         // One controlled rotation takes roughly the length of a jump. The old
         // rate exceeded two rotations per second at top speed, making the
         // second jump land halfway through a spin even when held continuously.
-        if (state.holding) state.spin += dt * Math.PI * 2 * (0.72 + state.speed / 140);
+        // Scale rotation to the actual airtime: holding for the whole jump completes
+        // one clean flip instead of carrying excess rotation into the landing.
+        if (state.holding) state.spin += dt * Math.PI * 2 / Math.max(0.5, state.jumpDuration);
         if (progress >= 1) {
           state.airHeight = 0;
           state.airborne = false;
@@ -725,6 +727,7 @@ function createWorld(T: any, mount: HTMLDivElement, onHud: (v: { speed: number; 
         if (landingAngle > 1.25) {
           state.status = "crashed";
           state.speed = 0;
+          state.holding = false;
         } else {
           state.landedUntil = now + 1100;
           state.landedFlips = completed;
@@ -939,6 +942,18 @@ export default function TinyLoopsGame() {
     if (e) e.preventDefault();
     gameRef.current?.setHolding(false);
   };
+  const handleGameKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.code !== "Space" && e.code !== "ArrowUp") return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (status === "ready") start();
+    if (status === "ready" || status === "playing") gameRef.current?.setHolding(true);
+  };
+  const handleGameKeyUp = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.code !== "Space" && e.code !== "ArrowUp") return;
+    e.preventDefault();
+    gameRef.current?.setHolding(false);
+  };
 
   return (
     <main className="loop-rush-page">
@@ -951,7 +966,7 @@ export default function TinyLoopsGame() {
           <div><span className="loop-rush-kicker">THE ORIGINAL-STYLE 3D RIDE</span><h1>TINY LOOPS</h1><p>Hold to accelerate and flip through the air. Release to coast.</p></div>
           <div className="loop-rush-level"><span>LEVEL {String(level).padStart(2, "0")}</span><b>{(["First Run", "Twisting Heights", "Big Air Finale", "Sunset Switchbacks", "Canyon Rush", "Alpine Ascent", "Moonlight Loop", "Storm Chaser", "Canyon Night Run", "Final Skyway"][level - 1] || "Bonus Run")}</b></div>
         </div>
-        <div className="loop-rush-game-frame" onPointerDown={holdStart} onPointerUp={holdEnd} onPointerCancel={holdEnd} onLostPointerCapture={holdEnd} onContextMenu={(e) => e.preventDefault()}>
+        <div className="loop-rush-game-frame" tabIndex={0} onPointerDown={(e) => { e.currentTarget.focus(); holdStart(e); }} onPointerUp={holdEnd} onPointerCancel={holdEnd} onLostPointerCapture={holdEnd} onKeyDown={handleGameKeyDown} onKeyUp={handleGameKeyUp} onBlur={() => gameRef.current?.setHolding(false)} onContextMenu={(e) => e.preventDefault()}>
           <div ref={mountRef} className="loop-rush-canvas" />
           <div className="loop-rush-hud"><span>⚡ {speed} SPEED</span><span>🟡 {coins} COINS</span><span>↻ {flips} FLIPS</span><strong className="loop-rush-air-status">{airborne ? "AIRBORNE — HOLD TO FLIP!" : landed ? (landedFlips > 0 ? `LANDED! +${landedFlips} FLIPS` : "LANDED!") : "HOLD TO ACCELERATE"}</strong></div>
           {error && <div className="loop-rush-overlay"><h2>3D ENGINE ERROR</h2><p style={{ whiteSpace: "pre-wrap", maxWidth: "min(900px, 90%)", maxHeight: "70%", overflow: "auto", textAlign: "left", fontFamily: "monospace", fontSize: "11px" }}>{error}</p></div>}
