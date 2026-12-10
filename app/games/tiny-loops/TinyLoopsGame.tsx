@@ -945,16 +945,24 @@ export default function TinyLoopsGame() {
     gameRef.current?.setHolding(false);
   };
   const handleGameKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.code !== "Space" && e.code !== "ArrowUp") return;
+    // Space is disabled in-game so holding it cannot trigger browser button
+    // activation or interfere with the run. Arrow Up remains the keyboard control.
+    if (e.code === "Space") {
+      e.preventDefault();
+      return;
+    }
+    if (e.code !== "ArrowUp") return;
     e.preventDefault();
     if (e.repeat) return;
-    // Keyboard input must never start or reset a run. The START button owns
-    // that action; Space/ArrowUp only controls a run that is already playing.
-    e.currentTarget.focus();
-    gameRef.current?.setHolding(true);
+    if (status === "ready") start();
+    if (status === "ready" || status === "playing") gameRef.current?.setHolding(true);
   };
   const handleGameKeyUp = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.code !== "Space" && e.code !== "ArrowUp") return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      return;
+    }
+    if (e.code !== "ArrowUp") return;
     e.preventDefault();
     gameRef.current?.setHolding(false);
   };
@@ -974,7 +982,7 @@ export default function TinyLoopsGame() {
           <div ref={mountRef} className="loop-rush-canvas" />
           <div className="loop-rush-hud"><span>⚡ {speed} SPEED</span><span>🟡 {coins} COINS</span><span>↻ {flips} FLIPS</span><strong className="loop-rush-air-status">{airborne ? "AIRBORNE — HOLD TO FLIP!" : landed ? (landedFlips > 0 ? `LANDED! +${landedFlips} FLIPS` : "LANDED!") : "HOLD TO ACCELERATE"}</strong></div>
           {error && <div className="loop-rush-overlay"><h2>3D ENGINE ERROR</h2><p style={{ whiteSpace: "pre-wrap", maxWidth: "min(900px, 90%)", maxHeight: "70%", overflow: "auto", textAlign: "left", fontFamily: "monospace", fontSize: "11px" }}>{error}</p></div>}
-          {status === "ready" && !error && <div className="loop-rush-overlay"><span className="loop-rush-pill">{engineReady ? "READY?" : "LOADING"}</span><h2>TINY LOOPS</h2><p>{engineReady ? "Hold START to accelerate. Build speed before each rising ramp, then hold in the air to flip." : "Loading the 3D track…"}</p><button disabled={!engineReady} onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); start(); gameRef.current?.setHolding(true); const frame = e.currentTarget.closest(".loop-rush-game-frame") as HTMLDivElement | null; frame?.setPointerCapture(e.pointerId); }}>{engineReady ? "HOLD TO START →" : "LOADING…"}</button></div>}
+          {status === "ready" && !error && <div className="loop-rush-overlay"><span className="loop-rush-pill">{engineReady ? "READY?" : "LOADING"}</span><h2>TINY LOOPS</h2><p>{engineReady ? "Hold START to accelerate. Build speed before each rising ramp, then hold in the air to flip." : "Loading the 3D track…"}</p><button disabled={!engineReady} onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); start(); gameRef.current?.setHolding(true); const frame = e.currentTarget.closest(".loop-rush-game-frame") as HTMLDivElement | null; frame?.focus(); frame?.setPointerCapture(e.pointerId); }}>{engineReady ? "HOLD TO START →" : "LOADING…"}</button></div>}
           {status === "levelComplete" && <div className="loop-rush-overlay" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}><span className="loop-rush-pill">LEVEL {level} COMPLETE</span><h2>FINISH FLAG!</h2><p>+{30 + level * 10} coins · {level < 4 ? "A new cart has been unlocked!" : "Your next course is ready!"}</p><button onClick={(e) => { e.stopPropagation(); gameRef.current?.continueLevel(); }}>NEXT LEVEL →</button><button className="loop-rush-secondary" onClick={(e) => { e.stopPropagation(); gameRef.current?.cycleCart(); }}>CHANGE CART</button></div>}
           {status === "crashed" && <div className="loop-rush-overlay" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}><span className="loop-rush-pill">WIPEOUT</span><h2>YOU MISSED THE LANDING</h2><p>Hold to build speed and try the jump again.</p><button onClick={(e) => { e.stopPropagation(); gameRef.current?.restart(); }}>TRY AGAIN ↻</button></div>}
           {status === "won" && <div className="loop-rush-overlay" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}><span className="loop-rush-pill">TRACK CLEARED</span><h2>NICE RIDE!</h2><p>{coins} coins · {flips} flips · all 10 levels cleared</p><button onClick={(e) => { e.stopPropagation(); gameRef.current?.restart(); }}>RIDE AGAIN ↻</button><button className="loop-rush-secondary" onClick={(e) => { e.stopPropagation(); gameRef.current?.cycleCart(); }}>CHANGE CART</button></div>}
